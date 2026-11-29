@@ -1,4 +1,7 @@
-// app.js — v54
+// app.js — v55
+// FEAT : badges d'accords — dégradé de vert en 16 niveaux selon la durée, de 1/8 à 2 par pas de 1/8 (au lieu de 5 paliers
+//        dont « autres » pour toute durée hors 1/1, 1/2, 1/4 et 2/2 : 1/8, 3/8, 3/4, 1/3... n'étaient donc pas graduées).
+//        Voir _chordDurationClass et style.css (.chord-dur-n1 … .chord-dur-n16).
 // FEAT : plein écran paroles — ajustement automatique à la page (voir _fitLyricsFullscreen et js/lyrics-fit.js) :
 //        on cherche la plus grande taille de texte (100 % → 60 %) qui tient SANS défilement en 1 colonne, puis en
 //        2 colonnes (maximum) ; 1 colonne est préférée sauf si 2 colonnes permettent un texte nettement plus grand.
@@ -1500,16 +1503,15 @@ const App = {
     },
     // ===== FIN SURLIGNAGE INLINE =====
 
-    // Catégorise la durée d'un accord en classe CSS d'intensité de couleur :
-    //   [2/2] vert foncé (2 mesures tenues) · [1/1] dense · [1/2] estompé ·
-    //   [1/4] clair · autre [x/y] pâle · sans durée : distinctif
+    // Classe CSS de couleur d'un badge d'accord selon sa durée [num/den] (fraction de ronde) : dégradé de vert en 16 niveaux,
+    // un par huitième, de 1/8 (niveau 1, le plus clair) à 2 (niveau 16, le plus foncé) — voir style.css : .chord-dur-nN.
+    // La durée est arrondie au huitième le plus proche (ex. 1/3 → 3/8, 2/3 → 5/8) et bornée à 1..16 (moins de 1/8 → niveau 1 ;
+    // plus de 2 → niveau 16). [2/2] est la notation « accord tenu sur 2 mesures » : niveau 16, comme [2/1].
+    // Sans durée renseignée : couleur distincte (ambre), pour repérer d'un coup d'œil les accords pas encore annotés.
     _chordDurationClass(num, den) {
-        if (num === null || den === null) return 'chord-dur-none';
-        if (num === 2 && den === 2) return 'chord-dur-double';
-        if (num === 1 && den === 1) return 'chord-dur-dense';
-        if (num === 1 && den === 2) return 'chord-dur-medium';
-        if (num === 1 && den === 4) return 'chord-dur-light';
-        return 'chord-dur-pale';
+        if (num === null || num === undefined || !den) return 'chord-dur-none';
+        const eighths = (num === 2 && den === 2) ? 16 : Math.round((num / den) * 8);
+        return 'chord-dur-n' + Math.max(1, Math.min(16, eighths));
     },
 
     renderLyricsWithBadges: function(line) {

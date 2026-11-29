@@ -1039,15 +1039,27 @@ body {
 
 .lyric-chord-badge { display:inline-block; background:var(--c-chord-bg); border:1px solid var(--c-chord-border); border-radius:5px; padding:2px 7px; font-weight:bold; font-family:monospace; color:var(--c-chord-text); white-space:nowrap; margin-bottom:3px; line-height:1.3; min-width:1em; transition:background var(--t-fast),box-shadow var(--t-fast); }
 
-/* Intensité de couleur selon la durée de l'accord (affichage chanson + scroll) :
-   [1/1] dense → [1/2] estompé → [1/4] clair → autres [x/y] pâle. Sans durée
-   renseignée : couleur distincte (ambre) pour repérer d'un coup d'œil les accords
-   pas encore annotés. */
-.lyric-chord-badge.chord-dur-double { background:#1e5c1e; border-color:#144214; color:#fff; }
-.lyric-chord-badge.chord-dur-dense  { background:#4f9e4f; border-color:#3d8b3d; color:#fff; }
-.lyric-chord-badge.chord-dur-medium { background:#a8d5a8; border-color:#8ec98e; color:#1f4d21; }
-.lyric-chord-badge.chord-dur-light  { background:#d5ecd5; border-color:#b8dfb8; color:#3a6b3c; }
-.lyric-chord-badge.chord-dur-pale   { background:#eef7ee; border-color:#d5e8d5; color:#6a8a6a; }
+/* Badges d'accords colorés selon leur DURÉE [num/den] (fraction de ronde, en huitièmes) : dégradé de vert en 16 niveaux,
+   du plus clair (1/8) au plus foncé (2/1 = 2 rondes), un niveau par huitième. La classe chord-dur-nN est choisie par
+   App._chordDurationClass : N = durée arrondie au huitième le plus proche, bornée à 1..16 ([2/2] = notation « 2 mesures » :
+   niveau 16). Les teintes de 1/8, 1/4, 1/2, 1/1 et 2/2 sont celles d'origine ; les autres sont interpolées entre elles.
+   Sans durée : couleur distincte (ambre), voir chord-dur-none. */
+.lyric-chord-badge.chord-dur-n1 { background:#eef7ee; border-color:#d5e8d5; color:#6a8a6a; }   /* 1/8 */
+.lyric-chord-badge.chord-dur-n2 { background:#d5ecd5; border-color:#b8dfb8; color:#3a6b3c; }   /* 1/4 */
+.lyric-chord-badge.chord-dur-n3 { background:#bee0be; border-color:#a3d4a3; color:#2c5c2e; }   /* 3/8 */
+.lyric-chord-badge.chord-dur-n4 { background:#a8d5a8; border-color:#8ec98e; color:#1f4d21; }   /* 1/2 */
+.lyric-chord-badge.chord-dur-n5 { background:#92c792; border-color:#7aba7a; color:#1f4d21; }   /* 5/8 */
+.lyric-chord-badge.chord-dur-n6 { background:#7cba7c; border-color:#66aa66; color:#1f4d21; }   /* 3/4 */
+.lyric-chord-badge.chord-dur-n7 { background:#65ac65; border-color:#519a51; color:#1f4d21; }   /* 7/8 */
+.lyric-chord-badge.chord-dur-n8 { background:#4f9e4f; border-color:#3d8b3d; color:#ffffff; }   /* 1/1 */
+.lyric-chord-badge.chord-dur-n9 { background:#499649; border-color:#388238; color:#ffffff; }   /* 9/8 */
+.lyric-chord-badge.chord-dur-n10 { background:#438e43; border-color:#337933; color:#ffffff; }   /* 5/4 */
+.lyric-chord-badge.chord-dur-n11 { background:#3d853d; border-color:#2e702e; color:#ffffff; }   /* 11/8 */
+.lyric-chord-badge.chord-dur-n12 { background:#367d36; border-color:#286628; color:#ffffff; }   /* 3/2 */
+.lyric-chord-badge.chord-dur-n13 { background:#307530; border-color:#235d23; color:#ffffff; }   /* 13/8 */
+.lyric-chord-badge.chord-dur-n14 { background:#2a6c2a; border-color:#1e541e; color:#ffffff; }   /* 7/4 */
+.lyric-chord-badge.chord-dur-n15 { background:#246424; border-color:#194b19; color:#ffffff; }   /* 15/8 */
+.lyric-chord-badge.chord-dur-n16 { background:#1e5c1e; border-color:#144214; color:#ffffff; }   /* 2/1 */
 .lyric-chord-badge.chord-dur-none   { background:#ffe0b2; border-color:#e0a940; color:#7a3f0a; }
 .lyric-chord-badge:not(.lyric-chord-empty):hover { filter:brightness(0.92); box-shadow:0 2px 6px rgba(45,106,48,0.15); cursor:default; }
 .lyric-chord-empty { background:transparent !important; border-color:transparent !important; color:transparent !important; }
