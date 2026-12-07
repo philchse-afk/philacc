@@ -1063,6 +1063,10 @@ const App = {
             if (audioPlayerForSpeed) audioPlayerForSpeed.playbackRate = 1;
             const speedSelectReset = document.getElementById('mp3SpeedSelect');
             if (speedSelectReset) speedSelectReset.value = '1';
+            // Invalider les chargements MP3 et sondes de préchargement encore en
+            // cours pour la chanson précédente (évite qu'ils écrasent la source).
+            this._mp3LoadToken = (this._mp3LoadToken || 0) + 1;
+            this._prefetchToken = (this._prefetchToken || 0) + 1;
             this.prefetchMp3Duration(filename);
         } catch (e) {
             this.showError(`Impossible de charger la chanson : ${filename}`);
@@ -1081,13 +1085,16 @@ const App = {
         // La piste actuellement sélectionnée (N/bch/bcg/bgu) est essayée en premier ;
         // les autres ne servent que de repli si elle n'existe pas pour cette chanson.
         const order = [this.prefix, '', 'bch', 'bcg', 'bgu'].filter((v, i, a) => a.indexOf(v) === i);
-        const candidates = order.map(p => allCandidates[p]).filter(Boolean);
+        const candidates = order.map(p => allCandidates[p]).filter(Boolean).map(c => this._encodeMp3Path(c));
         const candidatePrefixes = order.filter(p => allCandidates[p]);
+        const myToken = this._prefetchToken = (this._prefetchToken || 0);
 
         const tryNext = (index) => {
+            if (myToken !== this._prefetchToken) return; // chanson changée entre-temps
             if (index >= candidates.length) return;
             const probe = new Audio(); probe.preload = 'metadata';
             probe.addEventListener('loadedmetadata', () => {
+                if (myToken !== this._prefetchToken) { probe.src = ''; return; }
                 if (probe.duration && isFinite(probe.duration) && probe.duration > 0) {
                     this.mp3Duration = probe.duration;
                     const min = Math.floor(probe.duration / 60);
@@ -1100,8 +1107,11 @@ const App = {
                     // immédiatement disponibles sans action manuelle de l'utilisateur.
                     const audioPlayer = document.getElementById('hiddenAudioPlayer');
                     if (audioPlayer && (!audioPlayer.src || audioPlayer.src === window.location.href || audioPlayer.paused)) {
+                        const oldBlobUrl = this._currentMp3BlobUrl;
+                        this._currentMp3BlobUrl = null;
                         audioPlayer.src = candidates[index];
                         audioPlayer.load(); // précharge les métadonnées sans jouer
+                        if (oldBlobUrl) URL.revokeObjectURL(oldBlobUrl);
                         // Mémorise la piste réellement chargée, pour que _ensureCorrectMp3()
                         // sache si un rechargement est nécessaire ou non plus tard.
                         this._loadedMp3Key = this.currentSong ? `${this.currentSong.filename}|${candidatePrefixes[index]}` : null;
@@ -1110,7 +1120,7 @@ const App = {
                     probe.src = '';
                 } else { probe.src = ''; tryNext(index + 1); }
             }, { once: true });
-            probe.addEventListener('error', () => { probe.src = ''; tryNext(index + 1); }, { once: true });
+            probe.addEventListener('error', () => { probe.src = ''; if (myToken === this._prefetchToken) tryNext(index + 1); }, { once: true });
             probe.src = candidates[index];
         };
         tryNext(0);
@@ -3695,18 +3705,23 @@ const App = {
             return true; // déjà le bon fichier, rien à refaire
         }
 
+        // Le bon fichier est déjà en cours de chargement (ex: clic sur "ouvrir" puis
+        // sur ▶ aussitôt) : on l'attend au lieu de relancer ou de jouer l'ancien.
+        if (this._mp3Loading && this._mp3Loading.key === expectedKey) {
+            try { await this._mp3Loading.promise; } catch (_) {}
+            if (this._loadedMp3Key === expectedKey && audioPlayer.src && audioPlayer.src !== window.location.href) {
+                return true;
+            }
+        }
+
         const mp3Path = this._expectedMp3Path();
         if (!mp3Path) return false;
 
         audioPlayer.pause();
-        if (this._currentMp3BlobUrl) {
-            URL.revokeObjectURL(this._currentMp3BlobUrl);
-            this._currentMp3BlobUrl = null;
-        }
         try {
-            await this._loadAndPlayMp3(mp3Path, audioPlayer, { autoPlay: false });
-            this._loadedMp3Key = expectedKey;
-            return !!(audioPlayer.src && audioPlayer.src !== window.location.href);
+            await this._loadAndPlayMp3(mp3Path, audioPlayer, { autoPlay: false, key: expectedKey });
+            return this._loadedMp3Key === expectedKey
+                && !!(audioPlayer.src && audioPlayer.src !== window.location.href);
         } catch (e) {
             return false;
         }
@@ -3788,9 +3803,7 @@ const App = {
         const audioPlayer = document.getElementById("hiddenAudioPlayer");
 
         if (playButton && audioPlayer) {
-            playButton.addEventListener("click", () => {
-                audioPlayer.play().catch(e => this.showError("Erreur de lecture : " + e.message));
-            });
+            playButton.addEventListener("click", () => this._playCurrentMp3());
         }
 
         if (pauseButton && audioPlayer) {
@@ -3803,11 +3816,15 @@ const App = {
             stopButton.addEventListener("click", () => {
                 audioPlayer.pause();
                 audioPlayer.currentTime = 0;
-                // Libérer le blob MP3 en mémoire
+                // Libérer le blob MP3 en mémoire (et annuler tout chargement en cours).
+                // removeAttribute('src') au lieu de src='' : évite l'erreur
+                // "Empty src attribute" / "no supported source" au prochain ▶.
+                this._mp3LoadToken = (this._mp3LoadToken || 0) + 1;
                 if (this._currentMp3BlobUrl) {
+                    audioPlayer.removeAttribute('src');
+                    audioPlayer.load();
                     URL.revokeObjectURL(this._currentMp3BlobUrl);
                     this._currentMp3BlobUrl = null;
-                    audioPlayer.src = '';
                 }
             });
         }
@@ -3958,30 +3975,59 @@ const App = {
         audioPlayer.pause();
         audioPlayer.currentTime = 0;
 
-        // Libérer l'éventuel blob précédent pour éviter les fuites mémoire
-        if (this._currentMp3BlobUrl) {
-            URL.revokeObjectURL(this._currentMp3BlobUrl);
-            this._currentMp3BlobUrl = null;
-        }
-
+        // (Le blob précédent est libéré par _loadAndPlayMp3 APRÈS remplacement de la source.)
         this.updateKaraokeButtonState();
-        this._loadedMp3Key = `${this.currentSong.filename}|${this.prefix}`;
-        this._loadAndPlayMp3(mp3Path, audioPlayer, { autoPlay: true });
+        this._loadAndPlayMp3(mp3Path, audioPlayer, {
+            autoPlay: true,
+            key: `${this.currentSong.filename}|${this.prefix}`
+        });
     },
 
     // Charge le MP3 via fetch (blob en mémoire) pour éviter les décrochages
     // réseau sur tablette (iPad Safari). Affiche une barre de progression pendant
     // le téléchargement, puis lance la lecture une fois le fichier entièrement reçu.
-    _loadAndPlayMp3: async function(mp3Path, audioPlayer, options = {}) {
+    // Enveloppe : mémorise le chargement en cours (clé "chanson|piste") pour que
+    // _ensureCorrectMp3() puisse l'attendre au lieu de lancer un second chargement
+    // ou de jouer l'ancien fichier encore présent dans le lecteur.
+    _loadAndPlayMp3: function(mp3Path, audioPlayer, options = {}) {
+        const p = this._loadAndPlayMp3Impl(mp3Path, audioPlayer, options);
+        if (options.key) {
+            const rec = { key: options.key, promise: p };
+            this._mp3Loading = rec;
+            const clear = () => { if (this._mp3Loading === rec) this._mp3Loading = null; };
+            p.then(clear, clear);
+        }
+        return p;
+    },
+
+    _loadAndPlayMp3Impl: async function(mp3Path, audioPlayer, options = {}) {
         const autoPlay = options.autoPlay !== false; // true par défaut (comportement historique)
         const speedDisplay  = document.getElementById("currentScrollSpeed");
         const scrollLabel   = document.getElementById("scrollSpeedDisplay");
 
+        // Jeton : toute nouvelle demande de chargement (ou un changement de chanson)
+        // invalide les chargements précédents encore en cours, pour qu'un ancien
+        // fetch terminé en retard n'écrase pas la source de la chanson courante.
+        const token = this._mp3LoadToken = (this._mp3LoadToken || 0) + 1;
+        const isStale = () => token !== this._mp3LoadToken;
+
+        // Un chargement explicite remplace tout préchargement silencieux en attente,
+        // et le contenu actuel du lecteur n'est plus fiable tant que celui-ci n'est pas prêt.
+        this._prefetchToken = (this._prefetchToken || 0) + 1;
+        if (options.key) this._loadedMp3Key = null;
+
+        // Chemin encodé segment par segment : protège les titres contenant
+        // #, ?, %, espaces, accents, apostrophes…
+        const safeUrl = this._encodeMp3Path(mp3Path);
+
         // Indicateur de chargement dans le widget durée
         if (speedDisplay) speedDisplay.textContent = '⏳ …';
 
+        let srcToUse = safeUrl;
+        let newBlobUrl = null;
+
         try {
-            const response = await fetch(mp3Path);
+            const response = await fetch(safeUrl);
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
             // Lire le flux par morceaux pour afficher la progression
@@ -3993,6 +4039,7 @@ const App = {
 
             while (true) {
                 const { done, value } = await reader.read();
+                if (isStale()) { try { reader.cancel(); } catch (_) {} return; }
                 if (done) break;
                 chunks.push(value);
                 received += value.length;
@@ -4003,62 +4050,102 @@ const App = {
             }
 
             // Assembler le blob et créer un object URL local
-            const blob = new Blob(chunks, { type: 'audio/mpeg' });
-            const blobUrl = URL.createObjectURL(blob);
-            this._currentMp3BlobUrl = blobUrl;
-
-            audioPlayer.src = blobUrl;
-            audioPlayer.load();
-
-            // Récupérer la durée dès que les métadonnées sont disponibles
-            const onMeta = () => {
-                const dur = audioPlayer.duration;
-                if (!dur || !isFinite(dur) || dur <= 0) {
-                    audioPlayer.addEventListener('durationchange', onMeta, { once: true });
-                    return;
-                }
-                this.mp3Duration = dur;
-                const min = Math.floor(dur / 60);
-                const sec = Math.floor(dur % 60).toString().padStart(2, '0');
-                if (speedDisplay) speedDisplay.textContent = `${min}:${sec}`;
-                if (scrollLabel) scrollLabel.title = 'Durée du MP3';
-            };
-            audioPlayer.addEventListener('loadedmetadata', onMeta, { once: true });
-
-            // Surveillance des décrochages résiduels (réseau coupé après blob ← ne devrait pas arriver)
-            const onStall = () => {
-                console.warn('[MP3] stall détecté — tentative de reprise');
-                audioPlayer.play().catch(() => {});
-            };
-            audioPlayer.removeEventListener('stall', this._mp3StallHandler);
-            this._mp3StallHandler = onStall;
-            audioPlayer.addEventListener('stall', onStall);
-
-            if (autoPlay) {
-                await audioPlayer.play();
-                console.log('[MP3] Lecture démarrée depuis blob local');
-            }
-            this.updateKaraokeButtonState();
-
+            newBlobUrl = URL.createObjectURL(new Blob(chunks, { type: 'audio/mpeg' }));
+            srcToUse = newBlobUrl;
         } catch (err) {
-            console.error('[MP3] Erreur de chargement :', err);
-            // Fallback : lecture directe via URL réseau (comportement original)
+            if (isStale()) return;
+            // Fallback : lecture directe via l'URL réseau (comportement original)
+            console.warn('[MP3] Chargement en mémoire impossible, lecture directe :', mp3Path, err);
             if (speedDisplay) speedDisplay.textContent = '⚠ réseau';
-            audioPlayer.src = mp3Path;
-            audioPlayer.addEventListener('loadedmetadata', () => {
-                const dur = audioPlayer.duration;
-                if (isFinite(dur) && dur > 0) {
-                    this.mp3Duration = dur;
-                    const min = Math.floor(dur / 60);
-                    const sec = Math.floor(dur % 60).toString().padStart(2, '0');
-                    if (speedDisplay) speedDisplay.textContent = `${min}:${sec}`;
-                }
-            }, { once: true });
-            if (autoPlay) {
-                audioPlayer.play().catch(e => this.showError('Impossible de lire le fichier MP3. ' + e.message));
-            } else {
-                audioPlayer.load();
+        }
+
+        // Une autre demande a pris la main pendant le téléchargement : on abandonne
+        if (isStale()) {
+            if (newBlobUrl) URL.revokeObjectURL(newBlobUrl);
+            return;
+        }
+
+        // On remplace la source PUIS on révoque l'ancien blob (jamais l'inverse :
+        // révoquer un blob encore référencé par le lecteur provoque
+        // "no supported source was found").
+        const oldBlobUrl = this._currentMp3BlobUrl;
+        this._currentMp3BlobUrl = newBlobUrl;
+        audioPlayer.src = srcToUse;
+        audioPlayer.load();
+        if (oldBlobUrl) URL.revokeObjectURL(oldBlobUrl);
+        // Le lecteur contient maintenant bien ce fichier : on peut s'y fier.
+        if (options.key) this._loadedMp3Key = options.key;
+
+        // Récupérer la durée dès que les métadonnées sont disponibles
+        const onMeta = () => {
+            if (isStale()) return;
+            const dur = audioPlayer.duration;
+            if (!dur || !isFinite(dur) || dur <= 0) {
+                audioPlayer.addEventListener('durationchange', onMeta, { once: true });
+                return;
             }
+            this.mp3Duration = dur;
+            const min = Math.floor(dur / 60);
+            const sec = Math.floor(dur % 60).toString().padStart(2, '0');
+            if (speedDisplay) speedDisplay.textContent = `${min}:${sec}`;
+            if (scrollLabel) scrollLabel.title = 'Durée du MP3';
+        };
+        audioPlayer.addEventListener('loadedmetadata', onMeta, { once: true });
+
+        // Surveillance des décrochages résiduels
+        const onStall = () => {
+            console.warn('[MP3] stall détecté — tentative de reprise');
+            audioPlayer.play().catch(() => {});
+        };
+        audioPlayer.removeEventListener('stall', this._mp3StallHandler);
+        this._mp3StallHandler = onStall;
+        audioPlayer.addEventListener('stall', onStall);
+
+        if (autoPlay) {
+            // play() est isolé du chargement : une interruption (AbortError) ou une
+            // demande devenue obsolète n'est PAS une erreur de fichier.
+            try {
+                await audioPlayer.play();
+                console.log('[MP3] Lecture démarrée');
+            } catch (e) {
+                if (isStale() || e.name === 'AbortError') return;
+                this.showError('Impossible de lire le fichier MP3. ' + e.message);
+            }
+        }
+        this.updateKaraokeButtonState();
+    },
+
+    // Encode un chemin /a/b/c.mp3 segment par segment (sans toucher aux "/").
+    _encodeMp3Path: function(path) {
+        return path.split('/').map(seg => encodeURIComponent(seg)).join('/');
+    },
+
+    // Bouton ▶ (lecture) : joue le MP3 de la chanson ET de la piste courantes.
+    // Si le lecteur contient encore le MP3 d'une autre chanson (ou rien), le bon
+    // fichier est d'abord chargé — plus besoin de penser au bouton "ouvrir".
+    // Une interruption (pause(), nouveau chargement) n'est pas une erreur.
+    _playCurrentMp3: async function() {
+        const audioPlayer = document.getElementById('hiddenAudioPlayer');
+        if (!audioPlayer) return;
+        const hasSrc = () => !!(audioPlayer.src && audioPlayer.src !== window.location.href);
+
+        if (this.currentSong) {
+            const ok = await this._ensureCorrectMp3();
+            if (!ok || !hasSrc()) {
+                this.showError("Aucun MP3 disponible pour cette chanson.");
+                return;
+            }
+        } else if (!hasSrc()) {
+            this.showError("Aucune chanson chargée.");
+            return;
+        }
+
+        const token = this._mp3LoadToken;
+        try {
+            await audioPlayer.play();
+        } catch (e) {
+            if (e.name === 'AbortError' || token !== this._mp3LoadToken) return;
+            this.showError("Erreur de lecture : " + e.message);
         }
     },
 
@@ -4188,7 +4275,7 @@ const App = {
                     this.isAutoScrolling = true;
                     this._setScrollBtnsActive(true);
                 })
-                .catch(e => this.showError("Erreur lecture MP3 : " + e.message));
+                .catch(e => { if (e.name !== 'AbortError') this.showError("Erreur lecture MP3 : " + e.message); });
         });
     },
 
@@ -7771,7 +7858,8 @@ const App = {
             return;
         }
         if (audioPlayer.paused) {
-            audioPlayer.play().catch(e => this.showError('Erreur de lecture : ' + e.message));
+            // Vérifie au passage que c'est bien le MP3 de la chanson courante
+            this._playCurrentMp3();
         } else {
             audioPlayer.pause();
         }
