@@ -177,6 +177,7 @@
         bar.innerHTML = `
             <span class="auth-bar-user">👤 ${escapeHtml(user.username)}${user.role === 'admin' ? ' (admin)' : ''}</span>
             ${user.role !== 'admin' ? '<button class="tab auth-bar-btn" id="auth-bar-import" title="Importer depuis le répertoire admin">📥 Importer</button>' : ''}
+            ${user.role !== 'admin' ? '<button class="tab auth-bar-btn" id="auth-bar-refresh" title="Mettre à jour les chansons importées (supprime puis réimporte depuis le répertoire admin)">🔄 Màj</button>' : ''}
             ${user.role === 'admin' ? '<button class="tab auth-bar-btn" id="auth-bar-admin">⚙️ Administration</button>' : ''}
             <button class="tab auth-bar-btn" id="auth-bar-password" title="Changer mon mot de passe">🔑</button>
             <button class="tab auth-bar-btn" id="auth-bar-logout">Déconnexion</button>
@@ -184,6 +185,7 @@
 
         if (user.role !== 'admin') {
             document.getElementById('auth-bar-import').addEventListener('click', showImportPanel);
+            document.getElementById('auth-bar-refresh').addEventListener('click', showRefreshPanel);
         } else {
             document.getElementById('auth-bar-admin').addEventListener('click', showAdminPanel);
         }
@@ -279,6 +281,186 @@
             });
         } catch (err) {
             modal.body.innerHTML = '<p>Erreur de chargement du répertoire admin.</p>';
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Mise à jour des chansons importées (utilisateur normal) :
+    // pour chaque chanson déjà clonée depuis le répertoire admin, supprime
+    // la copie personnelle puis la réimporte. Sécurités :
+    //  - seules les chansons présentes dans le répertoire admin sont concernées
+    //    (vos propres chansons ne sont jamais touchées) ;
+    //  - seules les chansons DIFFÉRENTES de la version admin sont proposées ;
+    //  - une sauvegarde JSON est téléchargée AVANT toute suppression ;
+    //  - si un réimport échoue, la version précédente est restaurée.
+    // ---------------------------------------------------------------
+    async function fetchJsonOrNull(url) {
+        try {
+            const r = await fetch(url);
+            return r.ok ? await r.json() : null;
+        } catch (_) { return null; }
+    }
+
+    // JSON "stable" (clés triées) pour comparer deux chansons sans être gêné par l'ordre des champs
+    function stableStringify(v) {
+        return JSON.stringify(v, (k, val) =>
+            (val && typeof val === 'object' && !Array.isArray(val))
+                ? Object.keys(val).sort().reduce((o, key) => { o[key] = val[key]; return o; }, {})
+                : val);
+    }
+
+    async function mapPool(items, limit, fn) {
+        const out = new Array(items.length);
+        let next = 0;
+        await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+            while (next < items.length) { const k = next++; out[k] = await fn(items[k], k); }
+        }));
+        return out;
+    }
+
+    function downloadRefreshBackup(rows) {
+        const payload = {
+            type: 'accords-sauvegarde-chansons',
+            exportedAt: new Date().toISOString(),
+            username: AccordsAuth.currentUser ? AccordsAuth.currentUser.username : null,
+            songs: rows.map(r => ({ file: r.entry.file, indexEntry: r.entry, songData: r.mineSong })),
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `sauvegarde-chansons-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    async function showRefreshPanel() {
+        const modal = openModal('Mettre à jour les chansons importées');
+        modal.body.innerHTML = '<p>Analyse de votre répertoire…</p>';
+        try {
+            const [masterRes, mineRes] = await Promise.all([
+                fetch('/api/repertoire/master/index'),
+                fetch('/api/repertoire/mine/index'),
+            ]);
+            if (!masterRes.ok || !mineRes.ok) throw new Error('Répertoire inaccessible.');
+            const master = await masterRes.json();
+            const mine = await mineRes.json();
+
+            // "Importée" = présente à la fois dans le répertoire admin et dans le vôtre (même nom de fichier,
+            // comme le fait déjà le panneau d'import pour afficher « déjà dans votre liste »).
+            const masterFiles = new Set(master.map(s => s.file));
+            const imported = mine.filter(s => masterFiles.has(s.file));
+
+            if (!imported.length) {
+                modal.body.innerHTML = '<p>Aucune chanson importée depuis le répertoire admin dans votre liste.</p>';
+                return;
+            }
+
+            const rows = await mapPool(imported, 6, async (entry) => {
+                const f = encodeURIComponent(entry.file);
+                const [mineSong, masterSong] = await Promise.all([
+                    fetchJsonOrNull(`/api/repertoire/mine/song?file=${f}`),
+                    fetchJsonOrNull(`/api/repertoire/master/song?file=${f}`),
+                ]);
+                let status;
+                if (!masterSong) status = 'unreadable';
+                else if (mineSong && stableStringify(mineSong) === stableStringify(masterSong)) status = 'same';
+                else status = 'diff';
+                return { entry, mineSong, masterSong, status };
+            });
+
+            const diffCount = rows.filter(r => r.status === 'diff').length;
+            const sameCount = rows.filter(r => r.status === 'same').length;
+
+            if (!diffCount) {
+                modal.body.innerHTML = `<p>✓ Tout est à jour : vos ${sameCount} chanson(s) importée(s) sont identiques à celles du répertoire admin.</p>`;
+                return;
+            }
+
+            modal.body.innerHTML = `
+                <p><strong>${rows.length}</strong> chanson(s) importée(s) — <strong>${diffCount}</strong> différente(s) de la version admin, ${sameCount} déjà à jour.</p>
+                <p class="auth-message auth-message--error" style="font-size:13px;">
+                    ⚠️ Pour chaque chanson cochée, <strong>votre version sera supprimée puis remplacée</strong> par celle du répertoire admin :
+                    vos modifications personnelles sur ces chansons seront perdues. Un fichier de sauvegarde est téléchargé avant de commencer.
+                    Les chansons que vous avez créées vous-même ne sont pas touchées.
+                </p>
+                <div class="auth-import-toolbar">
+                    <button id="auth-refresh-go">Mettre à jour</button>
+                    <button id="auth-refresh-cancel">Annuler</button>
+                </div>
+                <ul class="auth-import-list">
+                    ${rows.map((r, i) => `
+                        <li>
+                            ${r.status === 'diff'
+                                ? `<label><input type="checkbox" class="auth-refresh-cb" data-idx="${i}" checked> ${escapeHtml(r.entry.title || r.entry.file)} — ${escapeHtml(r.entry.artist || '')}</label>`
+                                : `<span>${escapeHtml(r.entry.title || r.entry.file)} — ${escapeHtml(r.entry.artist || '')}</span>
+                                   ${r.status === 'same'
+                                        ? '<span class="auth-import-done">✓ à jour</span>'
+                                        : '<span>⚠ version admin illisible</span>'}`}
+                        </li>`).join('')}
+                </ul>
+            `;
+
+            const goBtn = document.getElementById('auth-refresh-go');
+            const boxes = Array.from(modal.body.querySelectorAll('.auth-refresh-cb'));
+            const refreshGoLabel = () => {
+                const n = boxes.filter(b => b.checked).length;
+                goBtn.textContent = `Mettre à jour (${n})`;
+                goBtn.disabled = n === 0;
+            };
+            boxes.forEach(b => b.addEventListener('change', refreshGoLabel));
+            refreshGoLabel();
+            document.getElementById('auth-refresh-cancel').addEventListener('click', closeModal);
+
+            goBtn.addEventListener('click', async () => {
+                const chosen = boxes.filter(b => b.checked).map(b => rows[Number(b.dataset.idx)]);
+                if (!chosen.length) return;
+                if (!confirm(`Mettre à jour ${chosen.length} chanson(s) ?\n\nVotre version de chaque chanson sera supprimée puis remplacée par celle du répertoire admin.`)) return;
+
+                downloadRefreshBackup(chosen);   // sauvegarde AVANT toute suppression
+
+                modal.body.innerHTML = '<p id="auth-refresh-progress">Mise à jour…</p>';
+                const progress = document.getElementById('auth-refresh-progress');
+                const failures = [];
+                let okCount = 0;
+
+                for (let i = 0; i < chosen.length; i++) {
+                    const row = chosen[i];
+                    progress.textContent = `Mise à jour ${i + 1} / ${chosen.length} : ${row.entry.title || row.entry.file}…`;
+                    try {
+                        await AccordsAuth.deleteMySong(row.entry.file);
+                        const r = await fetch('/api/repertoire/mine/clone', {
+                            method: 'POST', headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ file: row.entry.file }),
+                        });
+                        if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Erreur serveur.');
+                        okCount++;
+                    } catch (err) {
+                        // Échec : on remet la version précédente pour ne rien perdre
+                        let restored = false;
+                        if (row.mineSong) {
+                            try { await AccordsAuth.saveMySong(row.entry.file, row.mineSong, row.entry); restored = true; } catch (_) {}
+                        }
+                        failures.push({ row, restored, message: err.message });
+                    }
+                }
+
+                if (window.App && typeof window.App.loadSongsIndex === 'function') window.App.loadSongsIndex();
+
+                modal.body.innerHTML = `
+                    <p>✓ <strong>${okCount}</strong> chanson(s) mise(s) à jour sur ${chosen.length}.</p>
+                    ${failures.length ? `
+                        <p class="auth-message auth-message--error">${failures.length} échec(s) :</p>
+                        <ul>${failures.map(f => `<li>${escapeHtml(f.row.entry.title || f.row.entry.file)} — ${escapeHtml(f.message)}
+                            (${f.restored ? 'votre version précédente a été restaurée' : 'non restaurée automatiquement : utilisez le fichier de sauvegarde téléchargé'})</li>`).join('')}</ul>` : ''}
+                    <div class="auth-import-toolbar"><button id="auth-refresh-close">Fermer</button></div>
+                `;
+                document.getElementById('auth-refresh-close').addEventListener('click', closeModal);
+            });
+        } catch (err) {
+            modal.body.innerHTML = `<p>Erreur : ${escapeHtml(err.message || 'chargement impossible.')}</p>`;
         }
     }
 
