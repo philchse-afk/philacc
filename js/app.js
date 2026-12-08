@@ -1,4 +1,7 @@
 // app.js — v55
+// FEAT : liste des repères par ligne (js/mark-timeline.js) — opérations de données associées : _lineStartTime, _setLineStartTime
+//        (décaler / fixer le début d'une ligne : une ligne minutée mot à mot est décalée en bloc, une ligne approximative
+//        devient un repère 🏷 manuel), _clearLineMarks, _markKeyFor (clé de repère, partagée avec markLineManual).
 // FEAT : 🏷 Marquer ligne — marquage MANUEL des paroles « au début de chaque ligne uniquement » : pendant la lecture du MP3,
 //        chaque appui pose UN repère (instant de départ de la ligne) puis passe à la ligne suivante (source: 'mline').
 //        Il PREND LE PAS sur l'import LRC : un import LRC ultérieur ne touche plus aux lignes déjà marquées 🏷, et marquer
@@ -6694,12 +6697,7 @@ const App = {
         const time = audioPlayer.currentTime;
         if (!this.wordMarkLines) this.wordMarkLines = [];
 
-        // Même convention de clé que markWordTimestamp (L_W, ou L_W_S si le mot est en syllabes)
-        const hasSiblingSyllables = allWords.some(w =>
-            w !== target && w.lineIndex === target.lineIndex && w.wordIndex === target.wordIndex);
-        const key = hasSiblingSyllables
-            ? `${target.lineIndex}_${target.wordIndex}_${target.syllableIndex}`
-            : `${target.lineIndex}_${target.wordIndex}`;
+        const key = this._markKeyFor(allWords, target);
 
         const onLine = this.wordMarkLines.filter(w => w.lineIndex === target.lineIndex);
         const preciseOnLine = onLine.some(w => !w.source); // minutée mot à mot (🎤) : plus fiable
@@ -6729,6 +6727,59 @@ const App = {
             : `${head} — ✅ dernière ligne marquée ! Sauvegardez.`;
         this._updateMarkingHint();
         this._highlightNextWord(next || null);
+    },
+
+    // Clé d'un repère de mot — même convention que markWordTimestamp : "L_W", ou "L_W_S"
+    // seulement si le mot est effectivement découpé en syllabes.
+    _markKeyFor(allWords, target) {
+        const hasSiblingSyllables = allWords.some(w =>
+            w !== target && w.lineIndex === target.lineIndex && w.wordIndex === target.wordIndex);
+        return hasSiblingSyllables
+            ? `${target.lineIndex}_${target.wordIndex}_${target.syllableIndex}`
+            : `${target.lineIndex}_${target.wordIndex}`;
+    },
+
+    // Instant de départ d'une ligne = plus petit temps de ses repères, ou null s'il n'y en a pas.
+    _lineStartTime(lineIndex) {
+        const ms = (this.wordMarkLines || []).filter(w => w.lineIndex === lineIndex);
+        return ms.length ? Math.min(...ms.map(m => m.time)) : null;
+    },
+
+    // Fixe le début d'une ligne (édition depuis la liste des repères). Règle de priorité :
+    //  - ligne minutée mot à mot (🎤) : tous ses repères sont DÉCALÉS du même écart (les durées
+    //    relatives entre mots sont conservées) → 'shifted' ;
+    //  - sinon (LRC, accords, 🏷 ou aucun repère) : la ligne devient UN repère 🏷 manuel au temps
+    //    donné → 'added' | 'replaced'. Une correction manuelle prend le pas sur l'estimation.
+    // Retourne null si la ligne n'a pas de paroles.
+    _setLineStartTime(lineIndex, time) {
+        const editor = document.getElementById('song-editor');
+        if (!editor) return null;
+        const allWords = this._extractAllWords(editor.value);
+        const target = allWords.find(w => w.lineIndex === lineIndex);
+        if (!target) return null;
+        time = Math.max(0, time);
+        if (!this.wordMarkLines) this.wordMarkLines = [];
+        const on = this.wordMarkLines.filter(w => w.lineIndex === lineIndex);
+        if (on.some(w => !w.source)) {
+            const delta = time - Math.min(...on.map(w => w.time));
+            this.wordMarkLines = this.wordMarkLines.map(w =>
+                w.lineIndex === lineIndex ? { ...w, time: Math.max(0, w.time + delta) } : w);
+            return 'shifted';
+        }
+        this.wordMarkLines = this.wordMarkLines.filter(w => w.lineIndex !== lineIndex);
+        this.wordMarkLines.push({
+            key: this._markKeyFor(allWords, target), lineIndex,
+            wordIndex: target.wordIndex, syllableIndex: target.syllableIndex,
+            word: target.word, time, source: 'mline',
+        });
+        return on.length ? 'replaced' : 'added';
+    },
+
+    // Supprime tous les repères d'une ligne ; retourne le nombre de repères retirés.
+    _clearLineMarks(lineIndex) {
+        const before = (this.wordMarkLines || []).length;
+        this.wordMarkLines = (this.wordMarkLines || []).filter(w => w.lineIndex !== lineIndex);
+        return before - this.wordMarkLines.length;
     },
 
     // 🏷▶ Reprendre le marquage ligne à partir de la ligne du curseur (sans toucher aux repères existants)
