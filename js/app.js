@@ -1,4 +1,9 @@
 // app.js — v55
+// FEAT : 🏷 Marquer ligne — marquage MANUEL des paroles « au début de chaque ligne uniquement » : pendant la lecture du MP3,
+//        chaque appui pose UN repère (instant de départ de la ligne) puis passe à la ligne suivante (source: 'mline').
+//        Il PREND LE PAS sur l'import LRC : un import LRC ultérieur ne touche plus aux lignes déjà marquées 🏷, et marquer
+//        une ligne 🏷 remplace les repères LRC/accords de cette ligne. Les repères mot à mot (🎤) ne sont jamais écrasés par 🏷.
+//        « 🏷▶ Ligne au curseur » reprend le marquage à la ligne du curseur. Voir markLineManual / resumeLineMarkingFromCursor.
 // FEAT : badges d'accords — dégradé de vert en 16 niveaux selon la durée, de 1/8 à 2 par pas de 1/8 (au lieu de 5 paliers
 //        dont « autres » pour toute durée hors 1/1, 1/2, 1/4 et 2/2 : 1/8, 3/8, 3/4, 1/3... n'étaient donc pas graduées).
 //        Voir _chordDurationClass et style.css (.chord-dur-n1 … .chord-dur-n16).
@@ -6168,6 +6173,7 @@ const App = {
         this._allChordsForKaraoke = null;
         this.wordMarkLines = [];
         this._wordCurrentIdx = 0;
+        this._lineMarkNextLine = 0;
         this._allWordsForKaraoke = null;
 
         // saveSong() retombe sur currentSong.karaokeTimestamps/wordTimestamps si
@@ -6511,11 +6517,17 @@ const App = {
         const wordsByLine = {};
         allWords.forEach(w => (wordsByLine[w.lineIndex] = wordsByLine[w.lineIndex] || []).push(w));
 
-        this.wordMarkLines = [];
+        // PRIORITÉ : les lignes marquées manuellement (🏷, source 'mline') prennent le pas sur le LRC —
+        // on les conserve telles quelles et l'import ne remplit que les autres lignes.
+        const manualKept = (this.wordMarkLines || []).filter(w => w.source === 'mline');
+        const manualLineSet = new Set(manualKept.map(w => w.lineIndex));
+        this.wordMarkLines = manualKept.slice();
         let matched = 0;
+        let skippedManual = 0;
         allWords.forEach(w => {
             const win = lineWindow[w.lineIndex];
             if (!win) return; // ligne sans correspondance LRC (ex. ligne instrumentale en trop)
+            if (manualLineSet.has(w.lineIndex)) { skippedManual++; return; } // ligne 🏷 : prioritaire sur le LRC
             const lineWords = wordsByLine[w.lineIndex];
             const pos = lineWords.indexOf(w);
             // Répartit les mots sur 90% de la fenêtre, en gardant une marge avant la ligne suivante
@@ -6536,10 +6548,12 @@ const App = {
         // L'index repart à 0 pour permettre d'affiner précisément avec 🎤 Marquer si besoin
         this._allWordsForKaraoke = allWords;
         this._wordCurrentIdx = 0;
+        this._lineMarkNextLine = 0;
         const offsetTxt = offsetSeconds ? ` (décalage de ${offsetSeconds > 0 ? '+' : ''}${offsetSeconds}s appliqué)` : '';
         const display = document.getElementById('wordTimerDisplay');
         if (display) display.textContent =
             `📥 ${matched}/${allWords.length} mots pré-minutés depuis le LRC (alignement séquentiel sur ${n} lignes)${offsetTxt}. ` +
+            (manualLineSet.size ? `🏷 ${manualLineSet.size} ligne(s) marquée(s) manuellement conservée(s) (prioritaires sur le LRC). ` : '') +
             `Affinez avec 🎤 Marquer si besoin, puis sauvegardez.`;
         this._updateMarkingHint();
 
@@ -6603,6 +6617,7 @@ const App = {
         this.wordMarkLines = result;
         this._allWordsForKaraoke = allWords;
         this._wordCurrentIdx = 0;
+        this._lineMarkNextLine = 0;
         const display = document.getElementById('wordTimerDisplay');
         if (display) display.textContent =
             `📏 ${result.length} ligne(s) marquée(s) depuis le 1er accord de chacune` +
@@ -6610,6 +6625,134 @@ const App = {
             `. Affinez avec 🎤 Marquer si besoin, puis sauvegardez.`;
         this._updateMarkingHint();
     },
+
+    // ===== MARQUAGE LIGNE MANUEL (🏷) =====
+    // Marquage manuel « au début de chaque ligne uniquement » : pendant la lecture du
+    // MP3, chaque appui sur 🏷 Marquer ligne pose UN repère — l'instant de départ de la
+    // ligne de paroles courante (stocké sur son premier mot, source: 'mline') — puis
+    // passe à la ligne suivante. Pas de marquage mot par mot : en karaoké la ligne
+    // s'affiche entière (voir _isWordTimingEmpirical).
+    //
+    // PRIORITÉ DES SOURCES (de la plus à la moins fiable) :
+    //   repère mot à mot (🎤, sans 'source')  >  ligne manuelle 🏷 ('mline')
+    //   >  ligne déduite des accords ('line')  >  import LRC ('lrc').
+    // - marquer une ligne 🏷 REMPLACE les repères approximatifs (lrc / line / mline)
+    //   de cette ligne ; une ligne déjà minutée mot par mot (🎤) est CONSERVÉE ;
+    // - un import LRC ultérieur ne touche PAS aux lignes marquées 🏷
+    //   (voir importLRCTimestamps).
+
+    // Premier mot de chaque ligne de paroles, dans l'ordre d'affichage.
+    _lineStartsOf(allWords) {
+        const seen = new Set();
+        const starts = [];
+        allWords.forEach(w => {
+            if (seen.has(w.lineIndex)) return;
+            seen.add(w.lineIndex);
+            starts.push(w);
+        });
+        return starts;
+    },
+
+    // Texte « pur » (sans accords) d'une ligne, raccourci pour les messages d'état.
+    _lineLabel(content, lineIndex) {
+        const raw = (content.split('\n')[lineIndex] || '');
+        const pure = this._purifyLyricLine(raw).replace(/\[\|\]/g, '').trim();
+        return pure.length > 38 ? pure.slice(0, 37) + '…' : pure;
+    },
+
+    _lineMarkOwnerReset() {
+        const owner = this.editingFile || '__new__';
+        if (this._lineMarkOwner !== owner) { // autre chanson ouverte : on repart de la 1re ligne
+            this._lineMarkOwner = owner;
+            this._lineMarkNextLine = 0;
+        }
+    },
+
+    // 🏷 Marquer la ligne courante (instant de départ), puis passer à la suivante
+    markLineManual() {
+        const audioPlayer = document.getElementById('hiddenAudioPlayer');
+        if (!audioPlayer || !audioPlayer.src || audioPlayer.readyState < 1) {
+            this.showError("Chargez et démarrez le MP3 avant de marquer les lignes.");
+            return;
+        }
+        const editor = document.getElementById('song-editor');
+        if (!editor) return;
+        const content = editor.value;
+        const allWords = this._extractAllWords(content);
+        const starts = this._lineStartsOf(allWords);
+        if (!starts.length) { this.showError("Aucune parole trouvée dans cette chanson."); return; }
+
+        this._lineMarkOwnerReset();
+        const pos = starts.findIndex(w => w.lineIndex >= (this._lineMarkNextLine || 0));
+        const display = document.getElementById('wordTimerDisplay');
+        if (pos === -1) {
+            if (display) display.textContent = `✅ Les ${starts.length} lignes sont marquées. Sauvegardez (ou « 🏷▶ Ligne au curseur » pour en reprendre une).`;
+            return;
+        }
+
+        const target = starts[pos];
+        const time = audioPlayer.currentTime;
+        if (!this.wordMarkLines) this.wordMarkLines = [];
+
+        // Même convention de clé que markWordTimestamp (L_W, ou L_W_S si le mot est en syllabes)
+        const hasSiblingSyllables = allWords.some(w =>
+            w !== target && w.lineIndex === target.lineIndex && w.wordIndex === target.wordIndex);
+        const key = hasSiblingSyllables
+            ? `${target.lineIndex}_${target.wordIndex}_${target.syllableIndex}`
+            : `${target.lineIndex}_${target.wordIndex}`;
+
+        const onLine = this.wordMarkLines.filter(w => w.lineIndex === target.lineIndex);
+        const preciseOnLine = onLine.some(w => !w.source); // minutée mot à mot (🎤) : plus fiable
+        let outcome;
+        if (preciseOnLine) {
+            outcome = 'kept';
+        } else {
+            this.wordMarkLines = this.wordMarkLines.filter(w => w.lineIndex !== target.lineIndex);
+            this.wordMarkLines.push({
+                key, lineIndex: target.lineIndex, wordIndex: target.wordIndex,
+                syllableIndex: target.syllableIndex, word: target.word, time, source: 'mline',
+            });
+            outcome = onLine.length ? 'replaced' : 'added';
+        }
+
+        this._lineMarkNextLine = target.lineIndex + 1;
+        const next = starts[pos + 1];
+        const min = Math.floor(time / 60);
+        const sec = (time % 60).toFixed(1).padStart(4, '0');
+        const label = `« ${this._lineLabel(content, target.lineIndex)} »`;
+        const remaining = starts.length - (pos + 1);
+        const head = outcome === 'kept'
+            ? `⚠ ${label} déjà minutée mot à mot (🎤) : repères précis conservés`
+            : `🏷 ${label} @ ${min}:${sec}${outcome === 'replaced' ? ' (ancien repère remplacé)' : ''}`;
+        if (display) display.textContent = next
+            ? `${head} → prochaine : « ${this._lineLabel(content, next.lineIndex)} » (${remaining} restantes)`
+            : `${head} — ✅ dernière ligne marquée ! Sauvegardez.`;
+        this._updateMarkingHint();
+        this._highlightNextWord(next || null);
+    },
+
+    // 🏷▶ Reprendre le marquage ligne à partir de la ligne du curseur (sans toucher aux repères existants)
+    resumeLineMarkingFromCursor() {
+        const editor = document.getElementById('song-editor');
+        if (!editor) return;
+        const content = editor.value;
+        const starts = this._lineStartsOf(this._extractAllWords(content));
+        if (!starts.length) { this.showError("Aucune parole trouvée dans cette chanson."); return; }
+
+        const cursorLine = this._getCurrentLineIndex(editor);
+        let idx = starts.findIndex(w => w.lineIndex >= cursorLine);
+        if (idx === -1) idx = starts.length - 1;
+        const target = starts[idx];
+
+        this._lineMarkOwner = this.editingFile || '__new__';
+        this._lineMarkNextLine = target.lineIndex;
+        const display = document.getElementById('wordTimerDisplay');
+        if (display) display.textContent =
+            `🏷▶ Reprise à la ligne ${target.lineIndex + 1} : « ${this._lineLabel(content, target.lineIndex)} » ` +
+            `(${starts.length - idx} restantes). Lancez le MP3 puis 🏷 Marquer ligne.`;
+        this._highlightNextWord(target);
+    },
+    // ===== FIN MARQUAGE LIGNE MANUEL =====
 
     // Parse le contenu d'une chanson en lignes de paroles (texte + accords positionnés)
     // Ignore les lignes de section (vvvv, pppp, etc.) et tablature (>>>>, <<<<)
@@ -6731,7 +6874,7 @@ const App = {
     // la chanson a été minuté/réaffiné manuellement (🎤 Marquer), le marqueur
     // 'source' est retiré (voir markWordTimestamp) et cette fonction redevient false.
     _isWordTimingEmpirical(wordTs) {
-        return !!(wordTs && wordTs.length && wordTs.every(w => w.source === 'lrc' || w.source === 'line'));
+        return !!(wordTs && wordTs.length && wordTs.every(w => w.source === 'lrc' || w.source === 'line' || w.source === 'mline'));
     },
 
     // Affiche le rappel générique "Lancez le MP3 puis appuyez sur ⏱ ou 🎤" dans

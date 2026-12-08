@@ -762,6 +762,18 @@
                                     style="background:#c8e6c9; border:1px solid #4d9e50; color:#0a5c0c;">
                                     🎤 Marquer
                                 </button>
+                                <button type="button" id="markLineManualBtn" onclick="App.markLineManual()"
+                                    title="Marquage MANUEL ligne par ligne : lancez le MP3, puis appuyez à chaque DÉBUT de ligne de paroles — un repère par ligne, pas de mot à mot. Prioritaire sur l'import LRC : un import LRC ultérieur ne touche pas aux lignes marquées ainsi. Une ligne déjà minutée mot à mot (🎤) est conservée."
+                                    class="btn-mark"
+                                    style="background:#b2dfdb; border:1px solid #2a8f86; color:#06403b;">
+                                    🏷 Marquer ligne
+                                </button>
+                                <button type="button" id="resumeLineFromCursorBtn" onclick="App.resumeLineMarkingFromCursor()"
+                                    title="Reprendre le marquage ligne (🏷) à partir de la ligne située à la position du curseur dans l'éditeur — pour corriger une ligne ou continuer sans tout reprendre."
+                                    class="btn-mark"
+                                    style="background:#e0f2f1; border:1px solid #2a8f86; color:#06403b;">
+                                    🏷▶ Ligne au curseur
+                                </button>
                                 <button type="button" id="markLinesFromChordsBtn" onclick="App.markLinesFromChords()"
                                     title="Marquage rapide ligne par ligne : réutilise le temps du 1er accord déjà marqué (⏱) sur chaque ligne comme instant de départ de cette ligne — nécessite d'avoir marqué les accords au préalable. Affichera la ligne entière en lecture karaoké plutôt qu'un surlignage mot par mot."
                                     class="btn-mark"
@@ -769,7 +781,7 @@
                                     📏 Marquage ligne
                                 </button>
                                 <button type="button" id="importLRCBtn" onclick="App.openLRCImportModal()"
-                                    title="Pré-remplir le minutage des PAROLES (🎤 Marquer) depuis un fichier LRC (LRCLib.net ou collé manuellement)"
+                                    title="Pré-remplir le minutage des PAROLES (🎤 Marquer) depuis un fichier LRC (LRCLib.net ou collé manuellement). Les lignes déjà marquées à la main (🏷) sont conservées : elles priment sur le LRC."
                                     class="btn-mark"
                                     style="background:#d0e8ff; border:1px solid #4a90d9; color:#1a4d7a;">
                                     📥 Importer LRC
