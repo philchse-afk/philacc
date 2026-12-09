@@ -1,4 +1,5 @@
-// app.js — v55
+// app.js — v56
+// AIDE : textes d'aide/état alignés sur le groupe « Marquage » unifié (js/editor-menus.js) : « ● MARQUER (touche M) » + modes Accords / Mots / Lignes.
 // FEAT : liste des repères par ligne (js/mark-timeline.js) — opérations de données associées : _lineStartTime, _setLineStartTime
 //        (décaler / fixer le début d'une ligne : une ligne minutée mot à mot est décalée en bloc, une ligne approximative
 //        devient un repère 🏷 manuel), _clearLineMarks, _markKeyFor (clé de repère, partagée avec markLineManual).
@@ -3754,7 +3755,7 @@ const App = {
         btn.style.opacity = canOpen ? '' : '0.4';
         btn.title = !hasMp3
             ? 'Chargez un MP3 pour activer le karaoké'
-            : (canOpen ? 'Lancer le karaoké' : "Marquez d'abord les accords (⏱) et/ou les paroles (🎤) dans l'éditeur");
+            : (canOpen ? 'Lancer le karaoké' : "Marquez d'abord les accords et/ou les paroles dans l'éditeur (bouton ● MARQUER)");
         this._updateKaraokeModeAvailability();
     },
 
@@ -5074,7 +5075,7 @@ const App = {
         this._karaokeCurrentChordIdx = 0;
         const display = document.getElementById('karaokeTimerDisplay');
         if (display) display.textContent = this.karaokeLines.length
-            ? `${this.karaokeLines.length} repères existants — appuyez sur ⏱ Marquer pour continuer`
+            ? `${this.karaokeLines.length} repères existants — mode ⏱ Accords : appuyez sur ● MARQUER (touche M) pour continuer`
             : '';
 
         // Recharger le minutage des paroles existant (système indépendant)
@@ -5085,7 +5086,7 @@ const App = {
         this._wordCurrentIdx = 0;
         const wordDisplay = document.getElementById('wordTimerDisplay');
         if (wordDisplay) wordDisplay.textContent = this.wordMarkLines.length
-            ? `${this.wordMarkLines.length} mots déjà minutés — appuyez sur 🎤 Marquer pour continuer`
+            ? `${this.wordMarkLines.length} mots déjà minutés — mode 🎤 Mots : appuyez sur ● MARQUER (touche M) pour continuer`
             : '';
         this._updateMarkingHint();
 
@@ -5551,7 +5552,7 @@ const App = {
         this.wordMarkLines = [];
         const display = document.getElementById('wordTimerDisplay');
         if (display) display.textContent =
-            `Prêt — ${this._allWordsForKaraoke.length} mots à minuter. Lancez le MP3 puis appuyez sur 🎤 Marquer.`;
+            `Prêt — ${this._allWordsForKaraoke.length} mots à minuter (mode 🎤 Mots). Lancez le MP3 puis appuyez sur ● MARQUER (touche M).`;
         this._highlightNextWord(this._allWordsForKaraoke[0]);
     },
 
@@ -5691,7 +5692,7 @@ const App = {
         const target = allWords[idx];
         const display = document.getElementById('wordTimerDisplay');
         if (display) display.textContent =
-            `▶ Reprise au curseur — prochain mot : "${target.word}" (ligne ${target.lineIndex + 1}, ${allWords.length - idx} restants). Lancez le MP3 puis 🎤 Marquer.`;
+            `▶ Reprise au curseur — prochain mot : "${target.word}" (ligne ${target.lineIndex + 1}, ${allWords.length - idx} restants). Lancez le MP3 puis ● MARQUER (touche M).`;
         this._highlightNextWord(target);
     },
 
@@ -5848,7 +5849,7 @@ const App = {
         this._wordMarkSnapshotContent = current;
 
         if (warnings.length) {
-            const msg = `⚠️ Texte modifié depuis le dernier marquage : repères réajustés automatiquement. ${warnings.join(' — ')}. Vérifiez avec ⏱/🎤 Marquer avant de sauvegarder.`;
+            const msg = `⚠️ Texte modifié depuis le dernier marquage : repères réajustés automatiquement. ${warnings.join(' — ')}. Vérifiez le minutage (● MARQUER, ou la liste 🕒 Repères par ligne) avant de sauvegarder.`;
             const kDisplay = document.getElementById('karaokeTimerDisplay');
             const wDisplay = document.getElementById('wordTimerDisplay');
             if (kDisplay) kDisplay.textContent = msg;
@@ -5893,7 +5894,7 @@ const App = {
         this.karaokeLines = [];
         const display = document.getElementById('karaokeTimerDisplay');
         if (display) display.textContent =
-            `Prêt — ${this._allChordsForKaraoke.length} accords à minuter. Lancez le MP3 puis appuyez sur ⏱ Marquer.`;
+            `Prêt — ${this._allChordsForKaraoke.length} accords à minuter (mode ⏱ Accords). Lancez le MP3 puis appuyez sur ● MARQUER (touche M).`;
         // Surligner le premier accord dans l'aperçu
         this._highlightNextChordInPreview(this._allChordsForKaraoke[0]);
     },
@@ -5931,7 +5932,7 @@ const App = {
         const target = allChords[idx];
         const display = document.getElementById('karaokeTimerDisplay');
         if (display) display.textContent =
-            `▶ Reprise au curseur — prochain accord : "${target.chord}" (ligne ${target.lineIndex + 1}, ${allChords.length - idx} restants). Lancez le MP3 puis ⏱ Marquer.`;
+            `▶ Reprise au curseur — prochain accord : "${target.chord}" (ligne ${target.lineIndex + 1}, ${allChords.length - idx} restants). Lancez le MP3 puis ● MARQUER (touche M).`;
         this._highlightNextChordInPreview(target);
     },
 
@@ -6557,7 +6558,7 @@ const App = {
         if (display) display.textContent =
             `📥 ${matched}/${allWords.length} mots pré-minutés depuis le LRC (alignement séquentiel sur ${n} lignes)${offsetTxt}. ` +
             (manualLineSet.size ? `🏷 ${manualLineSet.size} ligne(s) marquée(s) manuellement conservée(s) (prioritaires sur le LRC). ` : '') +
-            `Affinez avec 🎤 Marquer si besoin, puis sauvegardez.`;
+            `Affinez si besoin (mode 🎤 Mots + ● MARQUER, ou liste 🕒 Repères par ligne), puis sauvegardez.`;
         this._updateMarkingHint();
 
         this._highlightNextWord(allWords[0]);
@@ -6577,7 +6578,7 @@ const App = {
     markLinesFromChords() {
         if (!this.currentSong) { this.showError('Aucune chanson chargée.'); return; }
         if (!this.karaokeLines || !this.karaokeLines.length) {
-            this.showError("Marquez d'abord les accords (⏱) : ce bouton réutilise le temps du 1er accord de chaque ligne.");
+            this.showError("Marquez d'abord les accords (mode ⏱ Accords + ● MARQUER) : cette action réutilise le temps du 1er accord de chaque ligne.");
             return;
         }
         if (this.wordMarkLines && this.wordMarkLines.length) {
@@ -6613,7 +6614,7 @@ const App = {
         result.sort((a, b) => a.time - b.time);
 
         if (!result.length) {
-            this.showError("Aucune ligne de paroles n'a de 1er accord marqué — marquez d'abord les accords (⏱).");
+            this.showError("Aucune ligne de paroles n'a de 1er accord marqué — marquez d'abord les accords (mode ⏱ Accords + ● MARQUER).");
             return;
         }
 
@@ -6625,7 +6626,7 @@ const App = {
         if (display) display.textContent =
             `📏 ${result.length} ligne(s) marquée(s) depuis le 1er accord de chacune` +
             (skipped ? ` (${skipped} ligne(s) sans accord marqué ignorée(s))` : '') +
-            `. Affinez avec 🎤 Marquer si besoin, puis sauvegardez.`;
+            `. Affinez si besoin (mode 🎤 Mots + ● MARQUER, ou liste 🕒 Repères par ligne), puis sauvegardez.`;
         this._updateMarkingHint();
     },
 
@@ -6689,7 +6690,7 @@ const App = {
         const pos = starts.findIndex(w => w.lineIndex >= (this._lineMarkNextLine || 0));
         const display = document.getElementById('wordTimerDisplay');
         if (pos === -1) {
-            if (display) display.textContent = `✅ Les ${starts.length} lignes sont marquées. Sauvegardez (ou « 🏷▶ Ligne au curseur » pour en reprendre une).`;
+            if (display) display.textContent = `✅ Les ${starts.length} lignes sont marquées. Sauvegardez, ou reprenez une ligne avec ▶ Au curseur (mode 🏷 Lignes) ou la liste 🕒 Repères par ligne.`;
             return;
         }
 
@@ -6800,7 +6801,7 @@ const App = {
         const display = document.getElementById('wordTimerDisplay');
         if (display) display.textContent =
             `🏷▶ Reprise à la ligne ${target.lineIndex + 1} : « ${this._lineLabel(content, target.lineIndex)} » ` +
-            `(${starts.length - idx} restantes). Lancez le MP3 puis 🏷 Marquer ligne.`;
+            `(${starts.length - idx} restantes). Lancez le MP3 puis ● MARQUER (mode 🏷 Lignes, touche M).`;
         this._highlightNextWord(target);
     },
     // ===== FIN MARQUAGE LIGNE MANUEL =====
@@ -6939,7 +6940,7 @@ const App = {
         if (!hint) return;
         const noChordMarks = !this.karaokeLines || this.karaokeLines.length === 0;
         const noWordMarks = !this.wordMarkLines || this.wordMarkLines.length === 0;
-        hint.textContent = (noChordMarks && noWordMarks) ? 'Lancez le MP3 puis appuyez sur ⏱ ou 🎤' : '';
+        hint.textContent = (noChordMarks && noWordMarks) ? 'Lancez le MP3, choisissez un type de marquage puis appuyez sur ● MARQUER (touche M)' : '';
     },
 
     openKaraoke: async function() {
@@ -6953,16 +6954,16 @@ const App = {
 
         if (mode === 'paroles') {
             if (!wordTs || !wordTs.length) {
-                this.showError("Cette chanson n'a pas de minutage des paroles. Ouvrez-la dans l'éditeur, chargez le MP3, et utilisez le bouton 🎤 Marquer sur chaque mot.");
+                this.showError("Cette chanson n'a pas de minutage des paroles. Ouvrez-la dans l'éditeur, chargez le MP3, et utilisez le mode 🎤 Mots (ou 🏷 Lignes) avec ● MARQUER.");
                 return;
             }
         } else {
             if (!timestamps || !timestamps.length) {
-                this.showError("Cette chanson n'a pas de repères karaoké. Ouvrez-la dans l'éditeur, chargez le MP3, et utilisez le bouton ⏱ Marquer sur chaque ligne.");
+                this.showError("Cette chanson n'a pas de repères karaoké. Ouvrez-la dans l'éditeur, chargez le MP3, et utilisez le mode ⏱ Accords avec ● MARQUER.");
                 return;
             }
             if (mode === 'both' && (!wordTs || !wordTs.length)) {
-                this.showError("Mode \"Les 2\" indisponible : il manque le minutage des paroles (🎤 Marquer) pour cette chanson. Lancement en mode Accords seul.");
+                this.showError("Mode \"Les 2\" indisponible : il manque le minutage des paroles (mode 🎤 Mots ou 🏷 Lignes) pour cette chanson. Lancement en mode Accords seul.");
                 this.karaokeContentMode = 'acc';
             }
         }

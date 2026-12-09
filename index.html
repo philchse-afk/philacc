@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Mes Accords</title>
-    <link rel="stylesheet" href="css/style.css?v=32">
+    <link rel="stylesheet" href="css/style.css?v=33">
     <link rel="stylesheet" href="css/song-gauge.css?v=3">
     <link rel="stylesheet" href="css/auth-gate.css?v=2">
     <link rel="stylesheet" href="env.css">
@@ -618,7 +618,7 @@
 
                         <!-- Outils Éditeur : flex-basis 100% pour l'isoler sur sa propre ligne
                              (elle contient le plus de boutons) et laisser Lecteur audio /
-                             Marquage accords / Marquage paroles s'aligner ensemble sur la
+                             Marquage (regroupé par js/editor-menus.js) s'aligner ensemble sur la
                              ligne suivante. -->
                         <div class="toolbar-group" style="flex:1 1 100%;">
                             <div class="toolbar-group-label">Outils éditeur</div>
@@ -674,7 +674,7 @@
                                     📖 Wiki
                                 </button>
                                 <button type="button" id="resetMarkingBtn" onclick="App.resetKaraokeMarking()"
-                                    title="Effacer tous les repères de marquage (accords ⏱ ET paroles 🎤) de cette chanson — utile après une modification du contenu qui aurait décalé/désynchronisé les repères existants. Le texte n'est pas touché."
+                                    title="Effacer tous les repères de marquage (accords ET paroles, tous modes) de cette chanson — utile après une modification du contenu qui aurait décalé/désynchronisé les repères existants. Le texte n'est pas touché."
                                     style="padding:3px 10px; font-size:13px; cursor:pointer; background:#fde0e0; border:1px solid #d97a7a; border-radius:3px; color:#7a1a1a;">
                                     ↺ Marquage
                                 </button>
@@ -702,7 +702,7 @@
                                 </button>
                             </div>
                             <!-- Positionnement libre dans le MP3 : glisser le curseur ou ⏪/⏩ 5s pour
-                                 reprendre le marquage (⏱/🎤) exactement où on le souhaite, sans avoir
+                                 reprendre le marquage (● MARQUER) exactement où on le souhaite, sans avoir
                                  à réécouter depuis le début. -->
                             <div style="display:flex; align-items:center; gap:4px; margin-top:6px;">
                                 <button type="button" id="editorMp3Back5" onclick="App.seekMp3(-5)"
@@ -731,7 +731,7 @@
                             <div class="toolbar-group-label">Marquage accords</div>
                             <div class="toolbar-group-buttons">
                                 <button type="button" id="markTimestampBtn" onclick="App.markKaraokeTimestamp()"
-                                    title="Marquer le timestamp MP3 pour l'accord sous le curseur"
+                                    title="Mode Accords : lancez le MP3, puis appuyez à chaque accord joué. Chaque appui enregistre l'instant du PROCHAIN accord, dans l'ordre (indépendamment du curseur de l'éditeur). Alimente le karaoké « Accords »."
                                     class="btn-mark"
                                     style="background:#ffe0b2; border:1px solid #e08a2e; color:#7a3f0a;">
                                     ⏱ Marquer
@@ -743,7 +743,7 @@
                                     ⏱⚡ Marquer (auto BPM)
                                 </button>
                                 <button type="button" id="resumeChordFromCursorBtn" onclick="App.resumeChordTimestampingFromCursor()"
-                                    title="Reprendre le marquage des accords à partir de l'accord situé à la position du curseur dans l'éditeur — pratique pour affiner une chanson déjà minutée sans tout reprendre depuis le début."
+                                    title="Mode Accords : reprendre le marquage des accords à partir de l'accord situé à la position du curseur dans l'éditeur — pratique pour affiner une chanson déjà minutée sans tout reprendre depuis le début."
                                     class="btn-mark"
                                     style="background:#fff3d6; border:1px solid #c99a1e; color:#5c4400;">
                                     ▶ Au curseur
@@ -757,37 +757,37 @@
                             <div class="toolbar-group-label">Marquage paroles</div>
                             <div class="toolbar-group-buttons">
                                 <button type="button" id="markWordTimestampBtn" onclick="App.markWordTimestamp()"
-                                    title="Marquage indépendant des paroles (mot par mot) — alimente une future vue karaoké chant dédiée, séparée du marquage par accord ci-dessus."
+                                    title="Mode Mots : lancez le MP3, puis appuyez au début de chaque mot (ou syllabe). Chaque appui enregistre l'instant du PROCHAIN mot, dans l'ordre. Alimente le karaoké « Paroles » (et « Les 2 »), indépendamment du marquage des accords."
                                     class="btn-mark"
                                     style="background:#c8e6c9; border:1px solid #4d9e50; color:#0a5c0c;">
                                     🎤 Marquer
                                 </button>
                                 <button type="button" id="markLineManualBtn" onclick="App.markLineManual()"
-                                    title="Marquage MANUEL ligne par ligne : lancez le MP3, puis appuyez à chaque DÉBUT de ligne de paroles — un repère par ligne, pas de mot à mot. Prioritaire sur l'import LRC : un import LRC ultérieur ne touche pas aux lignes marquées ainsi. Une ligne déjà minutée mot à mot (🎤) est conservée."
+                                    title="Mode Lignes : marquage MANUEL ligne par ligne — lancez le MP3, puis appuyez à chaque DÉBUT de ligne de paroles — un repère par ligne, pas de mot à mot. Prioritaire sur l'import LRC : un import LRC ultérieur ne touche pas aux lignes marquées ainsi. Une ligne déjà minutée mot à mot (🎤) est conservée."
                                     class="btn-mark"
                                     style="background:#b2dfdb; border:1px solid #2a8f86; color:#06403b;">
                                     🏷 Marquer ligne
                                 </button>
                                 <button type="button" id="resumeLineFromCursorBtn" onclick="App.resumeLineMarkingFromCursor()"
-                                    title="Reprendre le marquage ligne (🏷) à partir de la ligne située à la position du curseur dans l'éditeur — pour corriger une ligne ou continuer sans tout reprendre."
+                                    title="Mode Lignes : reprendre le marquage ligne (🏷) à partir de la ligne située à la position du curseur dans l'éditeur — pour corriger une ligne ou continuer sans tout reprendre."
                                     class="btn-mark"
                                     style="background:#e0f2f1; border:1px solid #2a8f86; color:#06403b;">
                                     🏷▶ Ligne au curseur
                                 </button>
                                 <button type="button" id="markLinesFromChordsBtn" onclick="App.markLinesFromChords()"
-                                    title="Marquage rapide ligne par ligne : réutilise le temps du 1er accord déjà marqué (⏱) sur chaque ligne comme instant de départ de cette ligne — nécessite d'avoir marqué les accords au préalable. Affichera la ligne entière en lecture karaoké plutôt qu'un surlignage mot par mot."
+                                    title="Marquage rapide ligne par ligne : réutilise le temps du 1er accord déjà marqué (⏱) sur chaque ligne comme instant de départ de cette ligne — nécessite d'avoir marqué les accords au préalable (mode Accords). Affichera la ligne entière en lecture karaoké plutôt qu'un surlignage mot par mot."
                                     class="btn-mark"
                                     style="background:#fff0d0; border:1px solid #d9a03a; color:#7a4a0a;">
                                     📏 Marquage ligne
                                 </button>
                                 <button type="button" id="importLRCBtn" onclick="App.openLRCImportModal()"
-                                    title="Pré-remplir le minutage des PAROLES (🎤 Marquer) depuis un fichier LRC (LRCLib.net ou collé manuellement). Les lignes déjà marquées à la main (🏷) sont conservées : elles priment sur le LRC."
+                                    title="Pré-remplir le minutage des PAROLES depuis un fichier LRC (LRCLib.net ou collé manuellement) ; affinez ensuite avec le mode Mots ou la liste « 🕒 Repères par ligne ». Les lignes déjà marquées à la main (🏷) sont conservées : elles priment sur le LRC."
                                     class="btn-mark"
                                     style="background:#d0e8ff; border:1px solid #4a90d9; color:#1a4d7a;">
                                     📥 Importer LRC
                                 </button>
                                 <button type="button" id="resumeWordFromCursorBtn" onclick="App.resumeWordTimestampingFromCursor()"
-                                    title="Reprendre le marquage des paroles à partir du mot situé à la position du curseur dans l'éditeur — pratique pour affiner une chanson déjà minutée sans tout reprendre depuis le début."
+                                    title="Mode Mots : reprendre le marquage des paroles à partir du mot situé à la position du curseur dans l'éditeur — pratique pour affiner une chanson déjà minutée sans tout reprendre depuis le début."
                                     class="btn-mark"
                                     style="background:#e8f5e9; border:1px solid #4d9e50; color:#0a5c0c;">
                                     ▶ Au curseur
@@ -1007,9 +1007,10 @@
     <script src="js/sync.js?v=10"></script>
     <script data-master-only src="js/auth-gate.js?v=2"></script>
     <script data-master-only src="js/chords.js?v=3"></script>
-    <script data-master-only src="js/app.js?v=55"></script>
+    <script data-master-only src="js/app.js?v=56"></script>
     <script data-master-only src="js/sidebar-menus.js?v=1"></script>
     <script data-master-only src="js/mark-timeline.js?v=1"></script>
+    <script data-master-only src="js/editor-menus.js?v=2"></script>
     <script data-master-only>
         window.app = App;
     </script>
