@@ -9,8 +9,10 @@
 
    - ● MARQUER déclenche le bouton de marquage du mode choisi (raccourci : touche M,
      hors champ de saisie) ; ▶ Au curseur reprend le marquage du même mode à la ligne
-     du curseur ; ⋯ Plus regroupe les actions secondaires (auto BPM, lignes depuis les
-     accords, import LRC, séparateur de syllabe).
+     du curseur ; ⋯ Plus propose les actions complémentaires DU MODE CHOISI :
+         Accords → ⏱⚡ Marquer (auto BPM)
+         Mots    → [|] Séparateur de syllabe
+         Lignes  → 📏 Lignes depuis les accords, 📥 Importer un LRC
    - Aucune logique de app.js n'est modifiée : les boutons d'origine restent dans le DOM
      (masqués) et sont simplement cliqués par programme. Les zones d'état
      (karaokeTimerDisplay / wordTimerDisplay) sont DÉPLACÉES telles quelles dans le
@@ -32,19 +34,18 @@
         lignes:  { icon: '🏷', label: 'Lignes',  main: 'markLineManualBtn',    resume: 'resumeLineFromCursorBtn',  status: 'wordTimerDisplay',
                    tip: 'Marquer le DÉBUT de chaque ligne de paroles (karaoké « Paroles », ligne entière). Prioritaire sur l\'import LRC.' },
     };
-    const MENU = [
-        { header: 'Accords' },
-        { id: 'markTimestampAutoBtn',  label: '⏱⚡ Marquer (auto BPM)' },
-        { header: 'Paroles' },
-        { id: 'markLinesFromChordsBtn', label: '📏 Lignes depuis les accords' },
-        { id: 'importLRCBtn',           label: '📥 Importer un LRC…' },
-        { id: 'insertSyllableSepBtn',   label: '[|] Séparateur de syllabe' },
-    ];
+    // Actions complémentaires proposées par « ⋯ Plus », selon le mode choisi
+    const MENU = {
+        accords: [ { id: 'markTimestampAutoBtn',   label: '⏱⚡ Marquer (auto BPM)' } ],
+        mots:    [ { id: 'insertSyllableSepBtn',   label: '[|] Séparateur de syllabe' } ],
+        lignes:  [ { id: 'markLinesFromChordsBtn', label: '📏 Lignes depuis les accords' },
+                   { id: 'importLRCBtn',           label: '📥 Importer un LRC…' } ],
+    };
 
     // Tout doit être présent, sinon on ne touche à rien
     const needed = [];
     Object.values(MODES).forEach(m => needed.push(m.main, m.resume, m.status));
-    MENU.forEach(m => { if (m.id) needed.push(m.id); });
+    Object.values(MENU).forEach(list => list.forEach(m => needed.push(m.id)));
     if (needed.some(id => !$(id))) return;
 
     const groupAcc = $('markTimestampBtn').closest('.toolbar-group');
@@ -68,7 +69,7 @@
     label.className = 'toolbar-group-label';
     label.textContent = 'Marquage';
     label.title = 'Choisissez le type de marquage, lancez le MP3, puis appuyez sur ● MARQUER (touche M) à chaque repère. ' +
-                  '« ▶ Au curseur » reprend à la ligne du curseur ; « ⋯ Plus » regroupe les autres actions.';
+                  '« ▶ Au curseur » reprend à la ligne du curseur ; « ⋯ Plus » propose les actions complémentaires du mode choisi.';
 
     const modesEl = document.createElement('div');
     modesEl.className = 'edm-modes';
@@ -105,7 +106,6 @@
     moreBtn.type = 'button'; moreBtn.id = 'edmMore'; moreBtn.className = 'edm-secondary';
     moreBtn.setAttribute('aria-haspopup', 'menu'); moreBtn.setAttribute('aria-expanded', 'false');
     moreBtn.textContent = '⋯ Plus ▾';
-    moreBtn.title = 'Autres actions de marquage : auto BPM, lignes depuis les accords, import LRC, séparateur de syllabe';
 
     actions.append(markBtn, resumeBtn, moreBtn);
 
@@ -135,6 +135,9 @@
         const mainOrig = $(MODES[k].main), resumeOrig = $(MODES[k].resume);
         markBtn.title = (mainOrig.title || '') + '\n\nRaccourci clavier : touche M (hors champ de saisie).';
         resumeBtn.title = resumeOrig.title || '';
+        moreBtn.title = 'Actions complémentaires du mode ' + MODES[k].label + ' : ' +
+                        MENU[k].map(it => it.label.replace(/…$/, '')).join(' ; ');
+        closeMenu(false); // le contenu du menu dépend du mode
         // La zone d'état du mode actif passe en premier
         statusAcc.style.order = MODES[k].status === 'karaokeTimerDisplay' ? '0' : '1';
         statusWords.style.order = MODES[k].status === 'wordTimerDisplay' ? '0' : '1';
@@ -191,14 +194,7 @@
         const menu = document.createElement('div');
         menu.className = 'sb-menu';
         menu.setAttribute('role', 'menu');
-        MENU.forEach(it => {
-            if (it.header) {
-                const h = document.createElement('div');
-                h.className = 'sb-menu-header'; h.setAttribute('role', 'presentation');
-                h.textContent = it.header;
-                menu.appendChild(h);
-                return;
-            }
+        MENU[mode].forEach(it => {
             const orig = $(it.id);
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'sb-menu-item'; b.setAttribute('role', 'menuitem');
@@ -212,7 +208,7 @@
         });
         document.body.appendChild(menu);
         const r = moreBtn.getBoundingClientRect();
-        menu.style.minWidth = Math.max(r.width, 230) + 'px';
+        menu.style.minWidth = Math.max(r.width, 220) + 'px';
         const mw = menu.offsetWidth, mh = menu.offsetHeight, m = 8;
         menu.style.left = Math.min(Math.max(m, r.left), Math.max(m, window.innerWidth - mw - m)) + 'px';
         let top = r.bottom + 4;

@@ -1,4 +1,4 @@
-/* style.css — v28 */
+/* style.css — v34 */
 /* =============================================
    CHARTE GRAPHIQUE — variables CSS globales
    Palette pastel bleu-ardoise × sauge × menthe
@@ -1149,12 +1149,12 @@ mark.lyric-highlight-libre  { background: #e8d8f4; }
 #editor-container.editor-css-fullscreen {
     position:fixed !important; inset:0 !important; z-index:10000 !important;
     width:100vw !important; height:100vh !important;
-    box-sizing:border-box !important; padding:20px 3vw !important;
+    box-sizing:border-box !important; padding:54px 3vw 20px !important; /* 54px : bandeau de la case « Plein écran » */
     background:var(--c-surface) !important; box-shadow:none !important;
     display:flex !important; flex-direction:row !important; gap:16px !important;
 }
 #editor-container:fullscreen, #editor-container:-webkit-full-screen {
-    background:var(--c-surface) !important; padding:20px 3vw !important; box-sizing:border-box !important;
+    background:var(--c-surface) !important; padding:54px 3vw 20px !important; box-sizing:border-box !important;
     display:flex !important; flex-direction:row !important; gap:16px !important;
 }
 #editor-container.editor-css-fullscreen .editor,
@@ -1348,7 +1348,7 @@ mark.lyric-highlight-libre  { background: #e8d8f4; }
     overflow: hidden;
     text-overflow: ellipsis;
 }
-#song-chords-panel.cfs-active .chords-fs-toggle { font-size: 15px; }
+#song-chords-panel.cfs-active .chords-fs-toggle { font-size: 14px; }
 
 #song-chords-panel.cfs-active #display-chords {
     margin-top: 0;
@@ -1434,11 +1434,38 @@ mark.lyric-highlight-libre  { background: #e8d8f4; }
 }
 #chords-fs-scroll { display: none; }
 #song-chords-panel.cfs-active #chords-fs-scroll { display: inline-block; }
-#lyrics-fs-scroll {
+/* Barre flottante du plein écran paroles : case « Plein écran » + bouton ♪ Scroll.
+   En repli CSS, elle laisse la place au bouton « ✕ Fermer » (dans <body>, à droite) ;
+   en plein écran natif ce bouton est invisible : la barre se colle donc au bord droit. */
+.lyrics-fs-bar,
+.editor-fs-bar {
     position: fixed;
     top: 12px;
     right: 136px;
     z-index: 10001;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+#song-content-display:fullscreen .lyrics-fs-bar,
+#song-content-display:-webkit-full-screen .lyrics-fs-bar,
+#editor-container:fullscreen .editor-fs-bar,
+#editor-container:-webkit-full-screen .editor-fs-bar { right: 16px; }
+/* Case « ⛶ Plein écran » : style COMMUN aux trois plein écran (frame accords, paroles, éditeur)
+   — petite pastille blanche translucide, même taille, même ombre. */
+.chords-fs-toggle {
+    padding: 6px 14px;
+    font-size: 14px;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(4px);
+    border: 1px solid var(--c-border);
+    border-radius: 20px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+}
+.chords-fs-toggle input { width: 18px; height: 18px; }
+/* Bouton ♪ Scroll : même pastille dans l'en-tête accords et dans la barre paroles */
+#lyrics-fs-scroll,
+#chords-fs-scroll {
     background: rgba(255,255,255,0.92);
     backdrop-filter: blur(4px);
     box-shadow: 0 1px 6px rgba(0,0,0,0.25);

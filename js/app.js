@@ -1,4 +1,14 @@
-// app.js — v56
+// app.js — v58
+// FEAT : plein écran de l'ÉDITEUR — même case « ⛶ Plein écran » (cochée, décocher = quitter) que le plein écran paroles, dans une barre
+//        flottante DANS #editor-container (visible aussi en natif ; « ✕ Fermer » est dans <body>, invisible en natif).
+// FIX : chargement MP3 — l'encodage du chemin (encodeURIComponent) était plus strict que celui du navigateur et faisait échouer
+//       (« Impossible de lire le fichier MP3. Failed to load because no supported source was found ») les titres contenant
+//       , & + = : ; @ sur tout serveur/proxy qui décode avec decodeURI. Le chemin n'est plus modifié que pour # ? % (qui
+//       changeraient le sens de l'URL) ; en cas d'échec HTTP, le chemin BRUT d'origine est réessayé ; et le message d'erreur
+//       indique désormais le code HTTP et le chemin demandé.
+// FEAT : plein écran paroles — case « ⛶ Plein écran » (cochée) dans une barre flottante AVEC le bouton ♪ Scroll, comme l'en-tête de la
+//        frame accords : décocher quitte le plein écran. Elle est DANS #song-content-display, donc visible aussi en plein écran
+//        natif (le bouton « ✕ Fermer » est dans <body> : invisible en natif, il n'y avait alors que la touche Échap pour sortir).
 // AIDE : textes d'aide/état alignés sur le groupe « Marquage » unifié (js/editor-menus.js) : « ● MARQUER (touche M) » + modes Accords / Mots / Lignes.
 // FEAT : liste des repères par ligne (js/mark-timeline.js) — opérations de données associées : _lineStartTime, _setLineStartTime
 //        (décaler / fixer le début d'une ligne : une ligne minutée mot à mot est décalée en bloc, une ligne approximative
@@ -4025,19 +4035,35 @@ const App = {
         this._prefetchToken = (this._prefetchToken || 0) + 1;
         if (options.key) this._loadedMp3Key = null;
 
-        // Chemin encodé segment par segment : protège les titres contenant
-        // #, ?, %, espaces, accents, apostrophes…
+        // Chemin « protégé » : seuls # ? % sont encodés (ils changeraient le sens de l'URL) ; tout le
+        // reste est laissé tel quel et c'est le navigateur qui l'encode, exactement comme avant —
+        // un encodage plus strict (encodeURIComponent : , & + = : ; @ …) n'est pas décodé par
+        // certains serveurs/proxys et faisait échouer le chargement de certains titres.
+        // Si le chemin protégé échoue (HTTP), on réessaie le chemin brut d'origine.
         const safeUrl = this._encodeMp3Path(mp3Path);
+        const urlsToTry = safeUrl === mp3Path ? [safeUrl] : [safeUrl, mp3Path];
 
         // Indicateur de chargement dans le widget durée
         if (speedDisplay) speedDisplay.textContent = '⏳ …';
 
         let srcToUse = safeUrl;
         let newBlobUrl = null;
+        let lastFetchError = null;   // dernier échec réseau/HTTP : ajouté au message si la lecture échoue ensuite
 
         try {
-            const response = await fetch(safeUrl);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            let response = null;
+            for (const u of urlsToTry) {
+                try {
+                    const r = await fetch(u);
+                    if (isStale()) return;
+                    if (r.ok) { response = r; srcToUse = u; break; }
+                    lastFetchError = `HTTP ${r.status} sur ${u}`;
+                } catch (e) {
+                    if (isStale()) return;
+                    lastFetchError = `${e.message} (${u})`;
+                }
+            }
+            if (!response) throw new Error(lastFetchError || 'Téléchargement impossible');
 
             // Lire le flux par morceaux pour afficher la progression
             const contentLength = response.headers.get('Content-Length');
@@ -4064,6 +4090,7 @@ const App = {
         } catch (err) {
             if (isStale()) return;
             // Fallback : lecture directe via l'URL réseau (comportement original)
+            lastFetchError = lastFetchError || err.message;
             console.warn('[MP3] Chargement en mémoire impossible, lecture directe :', mp3Path, err);
             if (speedDisplay) speedDisplay.textContent = '⚠ réseau';
         }
@@ -4118,15 +4145,18 @@ const App = {
                 console.log('[MP3] Lecture démarrée');
             } catch (e) {
                 if (isStale() || e.name === 'AbortError') return;
-                this.showError('Impossible de lire le fichier MP3. ' + e.message);
+                this.showError('Impossible de lire le fichier MP3. ' + e.message +
+                    (lastFetchError ? ' [' + lastFetchError + ']' : ''));
             }
         }
         this.updateKaraokeButtonState();
     },
 
-    // Encode un chemin /a/b/c.mp3 segment par segment (sans toucher aux "/").
+    // Protège dans un chemin /a/b/c.mp3 les seuls caractères qui changeraient le sens de l'URL
+    // (% # ?) ; espaces, accents, apostrophes, virgules, & + = : ; @ … sont laissés au navigateur,
+    // qui les encode comme il l'a toujours fait. (Voir _loadAndPlayMp3Impl.)
     _encodeMp3Path: function(path) {
-        return path.split('/').map(seg => encodeURIComponent(seg)).join('/');
+        return path.replace(/%/g, '%25').replace(/#/g, '%23').replace(/\?/g, '%3F');
     },
 
     // Bouton ▶ (lecture) : joue le MP3 de la chanson ET de la piste courantes.
@@ -7629,6 +7659,8 @@ const App = {
         this._bodyScrollUnlock();
         const closeBtn = document.getElementById('lyrics-fs-close');
         if (closeBtn) closeBtn.remove();
+        const fsBar = document.getElementById('lyrics-fs-bar');
+        if (fsBar) fsBar.remove();                       // contient la case « Plein écran » et le bouton ♪ Scroll
         const fsScrollBtn = document.getElementById('lyrics-fs-scroll');
         if (fsScrollBtn) fsScrollBtn.remove();
         const btn = document.getElementById('btn-fullscreen-lyrics');
@@ -7665,12 +7697,34 @@ const App = {
         this._scrollLockScrollY = 0;
     },
 
-    // Bouton ♪ Scroll (lance le MP3 depuis le début + défilement) dans le plein écran paroles.
-    // Placé DANS #song-content-display (et non dans body comme le bouton Fermer) : en plein
-    // écran natif seul le contenu de l'élément est affiché.
+    // Barre flottante du plein écran paroles : case « ⛶ Plein écran » (cochée : décocher pour
+    // quitter, comme la case de l'en-tête de la frame accords) + bouton ♪ Scroll (lance le MP3
+    // depuis le début + défilement). Placée DANS #song-content-display (et non dans body comme
+    // le bouton Fermer) : en plein écran natif seul le contenu de l'élément est affiché — sans
+    // cela, aucune commande de sortie n'était visible (seule la touche Échap fonctionnait).
     _injectFullscreenScrollBtn() {
         const el = document.getElementById('song-content-display');
-        if (!el || document.getElementById('lyrics-fs-scroll')) return;
+        if (!el || document.getElementById('lyrics-fs-bar')) return;
+
+        const bar = document.createElement('div');
+        bar.id = 'lyrics-fs-bar';
+        bar.className = 'lyrics-fs-bar';
+
+        const label = document.createElement('label');
+        label.className = 'chords-fs-toggle lyrics-fs-toggle';
+        label.title = 'Décochez pour quitter le plein écran (la touche Échap fonctionne aussi)';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = 'lyrics-fullscreen-toggle';
+        cb.checked = true;
+        const txt = document.createElement('span');
+        txt.textContent = '⛶ Plein écran';
+        label.append(cb, txt);
+        cb.addEventListener('change', () => {
+            if (cb.checked) return;               // la case ne sert qu'à sortir
+            this.toggleLyricsFullscreen();        // quitte le plein écran (natif et repli CSS)
+        });
+
         const b = document.createElement('button');
         b.id = 'lyrics-fs-scroll';
         b.type = 'button';
@@ -7679,7 +7733,9 @@ const App = {
         b.innerHTML = this.isAutoScrolling ? '⏸ ♪' : '♪ Scroll';
         if (this.isAutoScrolling) b.classList.add('scroll-btn--active');
         b.addEventListener('click', () => this.toggleScrollWithMP3());
-        el.appendChild(b);
+
+        bar.append(label, b);
+        el.appendChild(bar);
     },
 
     _injectFullscreenCloseBtn() {
@@ -8014,11 +8070,41 @@ const App = {
         this._bodyScrollUnlock();
         const closeBtn = document.getElementById('editor-fs-close');
         if (closeBtn) closeBtn.remove();
+        const fsBar = document.getElementById('editor-fs-bar');
+        if (fsBar) fsBar.remove();
         const btn = document.getElementById('btn-fullscreen-editor');
         if (btn) { btn.textContent = '⛶'; btn.title = 'Plein écran édition'; btn.style.opacity = '0.6'; }
     },
 
+    // Barre flottante du plein écran éditeur : case « ⛶ Plein écran » (même style que celle de la
+    // frame accords et du plein écran paroles). DANS #editor-container → visible aussi en plein
+    // écran natif ; décocher quitte le plein écran (comme la touche Échap).
+    _injectEditorFullscreenBar() {
+        const el = document.getElementById('editor-container');
+        if (!el || document.getElementById('editor-fs-bar')) return;
+        const bar = document.createElement('div');
+        bar.id = 'editor-fs-bar';
+        bar.className = 'editor-fs-bar';
+        const label = document.createElement('label');
+        label.className = 'chords-fs-toggle lyrics-fs-toggle';
+        label.title = 'Décochez pour quitter le plein écran (la touche Échap fonctionne aussi)';
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = 'editor-fullscreen-toggle';
+        cb.checked = true;
+        const txt = document.createElement('span');
+        txt.textContent = '⛶ Plein écran';
+        label.append(cb, txt);
+        cb.addEventListener('change', () => {
+            if (cb.checked) return;              // la case ne sert qu'à sortir
+            this.toggleEditorFullscreen();       // quitte le plein écran (natif et repli CSS)
+        });
+        bar.appendChild(label);
+        el.appendChild(bar);
+    },
+
     _injectEditorFullscreenCloseBtn() {
+        this._injectEditorFullscreenBar();
         if (document.getElementById('editor-fs-close')) return;
         const close = document.createElement('button');
         close.id = 'editor-fs-close';

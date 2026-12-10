@@ -83,7 +83,7 @@
     "title": "Gardien de nuit",
     "artist": "Francis Cabrel",
     "capo": "3",
-    "bpm": "78",
+    "bpm": "138",
     "recommendedCapo": "",
     "file": "gardien de nuit.json"
   },
@@ -378,9 +378,9 @@
   {
     "title": "Hallelujah",
     "artist": "Jeff Buckley",
-    "capo": "0",
+    "capo": "2",
     "bpm": "",
-    "recommendedCapo": "",
+    "recommendedCapo": "0",
     "file": "hallelujah.json"
   },
   {
