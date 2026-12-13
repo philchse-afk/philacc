@@ -267,10 +267,16 @@
         if (act === 'goto') { gotoLine(line); return; }
 
         if (act === 'play') {
-            if (!audioReady()) { A.showError('Chargez le MP3 (bouton « Ouvrir MP3 ») avant d\'écouter.'); return; }
             const a = audio();
-            a.currentTime = Math.max(0, t - 1);
-            a.play().catch(err => { if (err.name !== 'AbortError') A.showError('Lecture impossible : ' + err.message); });
+            const hasSrc = !!(a && a.src && a.src !== location.href);
+            if (!hasSrc) { A.showError('Chargez le MP3 (bouton « Ouvrir MP3 ») avant d\'écouter.'); return; }
+            const at = Math.max(0, t - 1);
+            try { a.currentTime = at; } catch (_) {}
+            // Avec récupération automatique si le lecteur a perdu son MP3 (longue inactivité…)
+            const p = (typeof A._playMp3WithRecovery === 'function')
+                ? A._playMp3WithRecovery({ at })
+                : a.play();
+            Promise.resolve(p).catch(err => { if (err.name !== 'AbortError') A.showError('Lecture impossible : ' + err.message); });
             return;
         }
 

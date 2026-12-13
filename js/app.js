@@ -1,4 +1,34 @@
-// app.js — v58
+// app.js — 20261212b
+// FEAT : karaoké « Les 2 » — quand le minutage des paroles d'une ligne n'est qu'une ESTIMATION (marquage ligne 🏷, import LRC,
+//        lignes déduites des accords 📏), la ligne courante est mise en surbrillance EN ENTIER dès son début, au lieu du seul
+//        premier mot (un repère de ligne ne porte que sur le premier mot ; le minutage mot à mot d'un LRC est approximatif).
+//        Même logique que le mode « Paroles » (voir _isWordTimingEmpirical), mais décidée LIGNE PAR LIGNE : une chanson mêlant
+//        lignes estimées et lignes minutées mot à mot (🎤) garde le surlignage progressif sur ces dernières.
+// FIX : ♪ Scroll charge TOUJOURS le MP3 en mémoire (blob) avant de démarrer. Une source « flux » (préchargement silencieux) dépend
+//       du serveur (requêtes Range) pour reprendre après une pause : sans elles le navigateur repart de 0 — la reprise doit
+//       fonctionner quel que soit l'hébergement (local, Render…). (Auparavant la cascade du préchargement provoquait ce
+//       rechargement en mémoire par accident ; elle est corrigée, ceci le rend explicite.)
+// FIX : préchargement MP3 (prefetchMp3Duration) — après un sondage RÉUSSI, `probe.src = ''` déclenchait un évènement « error »
+//       sur ce même sondage, dont le gestionnaire enchaînait sur le candidat suivant : toutes les pistes (bch, bcg, bgu) étaient
+//       sondées, et chacune existante REMPLAÇAIT la source du lecteur dès qu'il était en pause (donc après un arrêt du scroll,
+//       parfois bien après le chargement sur réseau lent) : piste changée à l'insu de l'utilisateur et position perdue.
+//       Un sondage ne traite désormais qu'un seul évènement (succès OU échec) ; le préchargement s'arrête dès que
+//       l'utilisateur agit sur le lecteur (lecture, ♪ Scroll, ▶, karaoké).
+// FIX : reprise du scroll — (1) pas de décompte quand on reprend en cours de morceau (le décompte au tempo ne sert qu'avant un
+//       départ du début) ; (2) l'arrêt du scroll CONSERVE la surbrillance de l'accord en cours (« focus ») : on voit où l'on
+//       s'est arrêté, et elle est reposée tout de suite à la reprise. ■ Stop, « Ouvrir MP3 » ou un départ du début l'effacent.
+// FEAT : reprise du scroll + MP3 là où ils s'étaient arrêtés. Après un arrêt du scroll (ou une pause du MP3) en cours de
+//        morceau, relancer « ♪ Scroll » reprend le MP3 à sa position (après le décompte) et recale tout de suite le défilement /
+//        la surbrillance dessus, au lieu de repartir de 0. ■ Stop, la fin du morceau ou un autre titre repartent du début.
+//        La position est mémorisée (_mp3Pos) même si le lecteur a dû être rechargé entre-temps.
+// FIX : (1) les boutons d'ARRÊT du scroll (♪ Scroll / ⏸ ♪, en normal comme en plein écran) mettent aussi le MP3 en pause
+//           (toggleAutoScroll / toggleScrollWithMP3, branche « arrêt » — _stopAutoScroll reste sans effet sur l'audio : il sert
+//           aussi à la fin naturelle du morceau et au redémarrage du scroll).
+//       (2) perte d'accès au MP3 après une longue inactivité : _ensureCorrectMp3 vérifie maintenant l'état réel du lecteur
+//           (erreur média, source morte, source directe inactive > 5 min → rechargée en mémoire) ; une erreur du lecteur
+//           invalide la clé ; ▶ / Scroll / Karaoké passent par _playMp3WithRecovery (recharge le MP3 en gardant la position
+//           puis relance) ; le téléchargement a un chien de garde + nouvelles tentatives (serveur gratuit en veille,
+//           HTTP 502/503/504) et les erreurs 401/403 indiquent une session expirée.
 // FEAT : plein écran de l'ÉDITEUR — même case « ⛶ Plein écran » (cochée, décocher = quitter) que le plein écran paroles, dans une barre
 //        flottante DANS #editor-container (visible aussi en natif ; « ✕ Fermer » est dans <body>, invisible en natif).
 // FIX : chargement MP3 — l'encodage du chemin (encodeURIComponent) était plus strict que celui du navigateur et faisait échouer
@@ -306,6 +336,9 @@
 // FEAT : surlignage inline **choeur**/++lead++/--mutter--/&&libre&& (pastilles jauge)
 // FIX-v3 detectMeasures+extractChords in generateChordsPDF
 const App = {
+    // Identifiant de version de CE fichier (affiché discrètement en bas de la barre latérale et dans la console)
+    BUILD: '20261212b',
+
     // Données
     songs: [],
     listSongs: [],
@@ -395,6 +428,46 @@ const App = {
 
         // Initialiser le préfixe avec la valeur par défaut
         this.updatePrefix();
+
+        // Lecteur MP3 : suivi d'activité + invalidation de la clé si le média tombe en erreur
+        // (serveur en veille, session expirée, ressource libérée par le navigateur après une
+        // longue inactivité…) pour que le prochain ▶ recharge réellement le MP3.
+        {
+            const aud = document.getElementById('hiddenAudioPlayer');
+            if (aud) {
+                this._mp3LastActivity = Date.now();
+                const touch = () => { this._mp3LastActivity = Date.now(); };
+                ['play', 'pause', 'seeked'].forEach(ev => aud.addEventListener(ev, touch));
+                // Dès que le lecteur joue, plus aucun préchargement silencieux ne doit remplacer sa source.
+                aud.addEventListener('play', () => { this._prefetchToken = (this._prefetchToken || 0) + 1; });
+                // Dernière position de lecture (par chanson/piste) : permet de REPRENDRE là où le MP3
+                // s'était arrêté, même si le lecteur a dû être rechargé entre-temps. On n'enregistre
+                // que lecteur prêt (readyState >= 1) : un load() remet currentTime à 0 sans que ce
+                // soit une vraie position.
+                const rec = () => {
+                    if (aud.ended || !this._loadedMp3Key || aud.readyState < 1) return;
+                    this._mp3Pos = { key: this._loadedMp3Key, t: aud.currentTime };
+                };
+                ['timeupdate', 'pause', 'seeked'].forEach(ev => aud.addEventListener(ev, rec));
+                aud.addEventListener('ended', () => { this._mp3Pos = null; });
+                // Étiquette de version : repère discret en bas de la barre latérale, pour vérifier d'un coup
+                // d'œil que le navigateur exécute bien la dernière version de app.js (cache, hébergement…).
+                console.info('[Phizic] app.js build ' + this.BUILD);
+                const sbEl = document.getElementById('sidebar');
+                if (sbEl && !document.getElementById('build-stamp')) {
+                    const st = document.createElement('div');
+                    st.id = 'build-stamp';
+                    st.textContent = 'build ' + this.BUILD;
+                    st.title = 'Version de app.js en cours d\'exécution';
+                    st.style.cssText = 'margin-top:8px;font-size:10px;color:#9aa6b4;text-align:center;user-select:none;';
+                    sbEl.appendChild(st);
+                }
+                aud.addEventListener('error', () => {
+                    console.warn('[MP3] erreur du lecteur :', aud.error && aud.error.message);
+                    this._loadedMp3Key = null;
+                });
+            }
+        }
             
         // ===== METRONOME INIT =====
         this.metronome = { running:false, beat:0, timerId:null, audioCtx:null, bpm:80, beats:4 };
@@ -1112,7 +1185,10 @@ const App = {
             if (myToken !== this._prefetchToken) return; // chanson changée entre-temps
             if (index >= candidates.length) return;
             const probe = new Audio(); probe.preload = 'metadata';
+            let settled = false;   // un sondage ne traite qu'UN évènement : succès OU échec (jamais l'« error » provoqué par probe.src = '')
             probe.addEventListener('loadedmetadata', () => {
+                if (settled) return;
+                settled = true;
                 if (myToken !== this._prefetchToken) { probe.src = ''; return; }
                 if (probe.duration && isFinite(probe.duration) && probe.duration > 0) {
                     this.mp3Duration = probe.duration;
@@ -1130,6 +1206,7 @@ const App = {
                         this._currentMp3BlobUrl = null;
                         audioPlayer.src = candidates[index];
                         audioPlayer.load(); // précharge les métadonnées sans jouer
+                        this._mp3LastActivity = Date.now();
                         if (oldBlobUrl) URL.revokeObjectURL(oldBlobUrl);
                         // Mémorise la piste réellement chargée, pour que _ensureCorrectMp3()
                         // sache si un rechargement est nécessaire ou non plus tard.
@@ -1139,7 +1216,12 @@ const App = {
                     probe.src = '';
                 } else { probe.src = ''; tryNext(index + 1); }
             }, { once: true });
-            probe.addEventListener('error', () => { probe.src = ''; if (myToken === this._prefetchToken) tryNext(index + 1); }, { once: true });
+            probe.addEventListener('error', () => {
+                if (settled) return;
+                settled = true;
+                probe.src = '';
+                if (myToken === this._prefetchToken) tryNext(index + 1);
+            }, { once: true });
             probe.src = candidates[index];
         };
         tryNext(0);
@@ -3719,16 +3801,22 @@ const App = {
         const audioPlayer = document.getElementById('hiddenAudioPlayer');
         if (!audioPlayer) return false;
 
+        this._prefetchToken = (this._prefetchToken || 0) + 1;   // action de l'utilisateur : fin du préchargement silencieux
         const expectedKey = `${this.currentSong.filename}|${this.prefix}`;
-        if (this._loadedMp3Key === expectedKey && audioPlayer.src && audioPlayer.src !== window.location.href) {
-            return true; // déjà le bon fichier, rien à refaire
+        const hasSrc = () => !!(audioPlayer.src && audioPlayer.src !== window.location.href);
+        // Source "directe" (non chargée en mémoire) restée en pause très longtemps : la connexion
+        // est probablement morte (serveur en veille, session expirée…) → on la recharge.
+        const staleDirect = () => hasSrc() && !audioPlayer.src.startsWith('blob:') && audioPlayer.paused &&
+            (Date.now() - (this._mp3LastActivity || Date.now())) > 5 * 60 * 1000;
+        if (this._loadedMp3Key === expectedKey && hasSrc() && this._mp3Healthy(audioPlayer) && !staleDirect()) {
+            return true; // déjà le bon fichier ET lecteur en bon état, rien à refaire
         }
 
         // Le bon fichier est déjà en cours de chargement (ex: clic sur "ouvrir" puis
         // sur ▶ aussitôt) : on l'attend au lieu de relancer ou de jouer l'ancien.
         if (this._mp3Loading && this._mp3Loading.key === expectedKey) {
             try { await this._mp3Loading.promise; } catch (_) {}
-            if (this._loadedMp3Key === expectedKey && audioPlayer.src && audioPlayer.src !== window.location.href) {
+            if (this._loadedMp3Key === expectedKey && hasSrc() && this._mp3Healthy(audioPlayer)) {
                 return true;
             }
         }
@@ -3835,6 +3923,8 @@ const App = {
             stopButton.addEventListener("click", () => {
                 audioPlayer.pause();
                 audioPlayer.currentTime = 0;
+                this._mp3Pos = null;   // ■ : le prochain démarrage repart du début
+                this._clearScrollHighlights();
                 // Libérer le blob MP3 en mémoire (et annuler tout chargement en cours).
                 // removeAttribute('src') au lieu de src='' : évite l'erreur
                 // "Empty src attribute" / "no supported source" au prochain ▶.
@@ -3993,6 +4083,8 @@ const App = {
         // Arrêter toute lecture en cours
         audioPlayer.pause();
         audioPlayer.currentTime = 0;
+        this._mp3Pos = null;
+        this._clearScrollHighlights();
 
         // (Le blob précédent est libéré par _loadAndPlayMp3 APRÈS remplacement de la source.)
         this.updateKaraokeButtonState();
@@ -4050,17 +4142,42 @@ const App = {
         let newBlobUrl = null;
         let lastFetchError = null;   // dernier échec réseau/HTTP : ajouté au message si la lecture échoue ensuite
 
+        // Chien de garde : un serveur en veille (hébergement gratuit) ou une connexion morte ne
+        // doivent pas bloquer le chargement indéfiniment — et avec lui tous les ▶ suivants.
+        // (délais surchargeables via this._mp3Timeouts / this._mp3RetryDelay, utile pour les tests)
+        const T = Object.assign({ headers: 60000, idle: 30000 }, this._mp3Timeouts || {});
+        const retryDelay = this._mp3RetryDelay !== undefined ? this._mp3RetryDelay : 1500;
+        let ctrl = null, watchdog = null;
+        const arm = ms => { clearTimeout(watchdog); watchdog = setTimeout(() => { if (ctrl) ctrl.abort(); }, ms); };
+        const disarm = () => { clearTimeout(watchdog); watchdog = null; };
+        const sleep = ms => new Promise(r => setTimeout(r, ms));
+        const RETRYABLE = [408, 425, 429, 500, 502, 503, 504];
+
         try {
             let response = null;
+            outer:
             for (const u of urlsToTry) {
-                try {
-                    const r = await fetch(u);
-                    if (isStale()) return;
-                    if (r.ok) { response = r; srcToUse = u; break; }
-                    lastFetchError = `HTTP ${r.status} sur ${u}`;
-                } catch (e) {
-                    if (isStale()) return;
-                    lastFetchError = `${e.message} (${u})`;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    if (attempt > 0) {
+                        if (speedDisplay) speedDisplay.textContent = '⏳ nouvelle tentative…';
+                        await sleep(attempt * retryDelay);
+                        if (isStale()) return;
+                    }
+                    ctrl = new AbortController();
+                    arm(T.headers);
+                    try {
+                        const r = await fetch(u, { signal: ctrl.signal });
+                        if (isStale()) { disarm(); try { ctrl.abort(); } catch (_) {} return; }
+                        if (r.ok) { response = r; srcToUse = u; break outer; }
+                        disarm();
+                        lastFetchError = `HTTP ${r.status} sur ${u}`;
+                        if (!RETRYABLE.includes(r.status)) break;   // définitif (404, 401…) : variante suivante
+                    } catch (e) {
+                        disarm();
+                        if (isStale()) return;
+                        lastFetchError = (e.name === 'AbortError' ? 'délai dépassé' : e.message) + ` (${u})`;
+                        // erreur réseau / délai : nouvelle tentative
+                    }
                 }
             }
             if (!response) throw new Error(lastFetchError || 'Téléchargement impossible');
@@ -4072,10 +4189,12 @@ const App = {
             const chunks = [];
             let received = 0;
 
+            arm(T.idle);
             while (true) {
                 const { done, value } = await reader.read();
-                if (isStale()) { try { reader.cancel(); } catch (_) {} return; }
+                if (isStale()) { disarm(); try { reader.cancel(); } catch (_) {} return; }
                 if (done) break;
+                arm(T.idle);
                 chunks.push(value);
                 received += value.length;
                 if (total > 0 && speedDisplay) {
@@ -4083,14 +4202,16 @@ const App = {
                     speedDisplay.textContent = `⏳ ${pct}%`;
                 }
             }
+            disarm();
 
             // Assembler le blob et créer un object URL local
             newBlobUrl = URL.createObjectURL(new Blob(chunks, { type: 'audio/mpeg' }));
             srcToUse = newBlobUrl;
         } catch (err) {
+            disarm();
             if (isStale()) return;
             // Fallback : lecture directe via l'URL réseau (comportement original)
-            lastFetchError = lastFetchError || err.message;
+            lastFetchError = lastFetchError || (err.name === 'AbortError' ? 'délai dépassé pendant le téléchargement' : err.message);
             console.warn('[MP3] Chargement en mémoire impossible, lecture directe :', mp3Path, err);
             if (speedDisplay) speedDisplay.textContent = '⚠ réseau';
         }
@@ -4104,10 +4225,12 @@ const App = {
         // On remplace la source PUIS on révoque l'ancien blob (jamais l'inverse :
         // révoquer un blob encore référencé par le lecteur provoque
         // "no supported source was found").
+        this._lastMp3Error = newBlobUrl ? null : lastFetchError;   // diagnostic pour les messages d'erreur
         const oldBlobUrl = this._currentMp3BlobUrl;
         this._currentMp3BlobUrl = newBlobUrl;
         audioPlayer.src = srcToUse;
         audioPlayer.load();
+        this._mp3LastActivity = Date.now();
         if (oldBlobUrl) URL.revokeObjectURL(oldBlobUrl);
         // Le lecteur contient maintenant bien ce fichier : on peut s'y fier.
         if (options.key) this._loadedMp3Key = options.key;
@@ -4145,8 +4268,7 @@ const App = {
                 console.log('[MP3] Lecture démarrée');
             } catch (e) {
                 if (isStale() || e.name === 'AbortError') return;
-                this.showError('Impossible de lire le fichier MP3. ' + e.message +
-                    (lastFetchError ? ' [' + lastFetchError + ']' : ''));
+                this.showError('Impossible de lire le fichier MP3. ' + e.message + this._mp3Diag(lastFetchError));
             }
         }
         this.updateKaraokeButtonState();
@@ -4157,6 +4279,69 @@ const App = {
     // qui les encode comme il l'a toujours fait. (Voir _loadAndPlayMp3Impl.)
     _encodeMp3Path: function(path) {
         return path.replace(/%/g, '%25').replace(/#/g, '%23').replace(/\?/g, '%3F');
+    },
+
+    // ===== Robustesse du lecteur MP3 (longue inactivité, serveur en veille…) =====
+    // Le lecteur est-il utilisable ? (pas d'erreur média, une source a pu être trouvée)
+    _mp3Healthy(a) {
+        return !!a && !a.error && a.networkState !== 3; // 3 = NETWORK_NO_SOURCE
+    },
+
+    // Suffixe de diagnostic « [HTTP 404 sur /chemin] » (+ aide si la session a expiré)
+    _mp3Diag(err) {
+        err = err || this._lastMp3Error;
+        if (!err) return '';
+        return ' [' + err + ']' + (/HTTP 40[13]\b/.test(err) ? ' — session expirée ? rechargez la page et reconnectez-vous.' : '');
+    },
+
+    // Met le MP3 en pause s'il joue (boutons d'arrêt du scroll)
+    _pauseMp3IfPlaying() {
+        const a = document.getElementById('hiddenAudioPlayer');
+        if (a && !a.paused) a.pause();
+    },
+
+    // Lecture avec récupération automatique. Après une longue inactivité (serveur endormi,
+    // session expirée, ressource libérée par le navigateur…) le lecteur peut avoir perdu son
+    // MP3 : au lieu de rester bloqué jusqu'à un nouveau clic sur « Ouvrir MP3 », on recharge le
+    // MP3 depuis le réseau (en gardant la position) puis on relance, une seule fois.
+    //   opts.restart : reprendre à 0 ; opts.at : reprendre à cette position.
+    // Retourne true si la lecture a démarré, false si elle a été interrompue/remplacée (pas une
+    // erreur) ; lève l'erreur si même le rechargement n'a pas suffi.
+    _playMp3WithRecovery: async function(opts = {}) {
+        const audioPlayer = document.getElementById('hiddenAudioPlayer');
+        if (!audioPlayer) return false;
+        const token = this._mp3LoadToken;
+        const ensureAt = () => {
+            // Safari peut ignorer un déplacement demandé avant que la lecture ne démarre : on le refait.
+            if (typeof opts.at === 'number' && opts.at > 1 && audioPlayer.currentTime < opts.at - 1) {
+                try { audioPlayer.currentTime = opts.at; } catch (_) {}
+            }
+        };
+        try {
+            await audioPlayer.play();
+            ensureAt();
+            return true;
+        } catch (e) {
+            if (e.name === 'AbortError' || token !== this._mp3LoadToken) return false;
+            if (e.name === 'NotAllowedError') throw e;      // lecture auto bloquée : pas un problème de source
+            console.warn('[MP3] lecture impossible, rechargement du MP3 :', e.name, e.message);
+            const at = typeof opts.at === 'number' ? opts.at : (opts.restart ? 0 : (audioPlayer.currentTime || 0));
+            this._loadedMp3Key = null;                       // force un vrai rechargement
+            // (le message d'un DOMException est en lecture seule : on en crée un nouveau, même nom)
+            const withDiag = err => { const w = new Error(err.message + this._mp3Diag()); w.name = err.name; return w; };
+            const ok = await this._ensureCorrectMp3();
+            if (!ok) throw withDiag(e);
+            try { audioPlayer.currentTime = at; } catch (_) {}
+            const token2 = this._mp3LoadToken;
+            try {
+                await audioPlayer.play();
+                ensureAt();
+                return true;
+            } catch (e2) {
+                if (e2.name === 'AbortError' || token2 !== this._mp3LoadToken) return false;
+                throw withDiag(e2);
+            }
+        }
     },
 
     // Bouton ▶ (lecture) : joue le MP3 de la chanson ET de la piste courantes.
@@ -4179,11 +4364,10 @@ const App = {
             return;
         }
 
-        const token = this._mp3LoadToken;
         try {
-            await audioPlayer.play();
+            await this._playMp3WithRecovery();
         } catch (e) {
-            if (e.name === 'AbortError' || token !== this._mp3LoadToken) return;
+            if (e.name === 'AbortError') return;
             this.showError("Erreur de lecture : " + e.message);
         }
     },
@@ -4272,13 +4456,15 @@ const App = {
             return;
         }
         if (this.isAutoScrolling) {
-            this._stopAutoScroll();
+            this._stopAutoScroll({ keepHighlight: true });   // garde le focus sur le dernier accord
+            this._pauseMp3IfPlaying();   // l'arrêt du scroll arrête aussi la lecture du MP3
             return;
         }
         // Forcer le mode sans MP3 : mettre le player en pause
         // pour que startAutoScroll choisisse le mode timer.
         const audioPlayer = document.getElementById('hiddenAudioPlayer');
         if (audioPlayer && !audioPlayer.paused) audioPlayer.pause();
+        this._clearScrollHighlights();   // le mode timer repart de zéro : on efface un éventuel ancien focus
 
         this._startCountdown(() => {
             this.startAutoScroll();
@@ -4287,16 +4473,26 @@ const App = {
         });
     },
 
-    // Lance le MP3 depuis le début PUIS démarre le scroll (mode karaoke-sync ou audio)
+    // Lance le MP3 (depuis le début, ou là où il s'était arrêté s'il a été mis en pause en cours de morceau)
+    // PUIS démarre le scroll (mode karaoke-sync ou audio)
     toggleScrollWithMP3: async function() {
         if (!this.currentSong) {
             this.showError("Aucune chanson chargée.");
             return;
         }
         if (this.isAutoScrolling) {
-            this._stopAutoScroll();
+            this._stopAutoScroll({ keepHighlight: true });   // garde le focus sur le dernier accord
+            this._pauseMp3IfPlaying();   // l'arrêt du scroll arrête aussi la lecture du MP3
             return;
         }
+        // Position de reprise AVANT de vérifier/recharger le lecteur : le MP3 s'est peut-être arrêté
+        // en cours de morceau (arrêt du scroll, pause manuelle) et doit repartir de là.
+        const expectedKey = `${this.currentSong.filename}|${this.prefix}`;
+        const before = document.getElementById('hiddenAudioPlayer');
+        let elemT = (before && this._loadedMp3Key === expectedKey && !before.ended) ? (before.currentTime || 0) : 0;
+        const recT = (this._mp3Pos && this._mp3Pos.key === expectedKey) ? this._mp3Pos.t : 0;
+        const resumeCandidate = elemT > 0.5 ? elemT : recT;
+
         // S'assurer que c'est bien le MP3 de CETTE chanson et de la piste sélectionnée
         // (N/bch/bcg/bgu) qui est chargé — pas celui d'une chanson précédente restée
         // en pause dans le lecteur.
@@ -4306,16 +4502,42 @@ const App = {
             this.showError("Aucun MP3 disponible pour cette chanson.");
             return;
         }
-        audioPlayer.currentTime = 0;
-        this._startCountdown(() => {
-            audioPlayer.play()
-                .then(() => {
+
+        // Le défilement synchronisé exige un lecteur fiable en pause/reprise : le MP3 doit être chargé EN MÉMOIRE
+        // (blob), comme avec « Ouvrir MP3 ». Une source « flux » (préchargement silencieux) dépend du serveur
+        // (requêtes Range) pour reprendre après une pause — sans elles, le navigateur repart de 0.
+        // (La position de reprise a déjà été relevée plus haut : un rechargement ne la perd pas.)
+        if (!audioPlayer.src.startsWith('blob:')) {
+            this._loadedMp3Key = null;
+            if (!(await this._ensureCorrectMp3())) { this.showError("Aucun MP3 disponible pour cette chanson."); return; }
+        }
+
+        // Reprise en cours de morceau, sinon (début, fin de morceau, ■ Stop) départ à 0.
+        const dur = (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) ? audioPlayer.duration
+                  : (this.mp3Duration > 0 ? this.mp3Duration : Infinity);
+        const startAt = (resumeCandidate > 0.5 && resumeCandidate < dur - 0.5) ? resumeCandidate : 0;
+        if (!audioPlayer.paused) audioPlayer.pause();   // MP3 en cours de lecture : on le suspend pendant le décompte
+        try { audioPlayer.currentTime = startAt; } catch (_) {}
+        console.info('[MP3] ' + (startAt > 0 ? 'reprise' : 'départ') + ' à', startAt.toFixed(2), 's',
+            { lecteur: elemT, memorisee: recT, source: audioPlayer.src.startsWith('blob:') ? 'blob' : 'flux' });
+        const begin = () => {
+            this._playMp3WithRecovery({ at: startAt })
+                .then(started => {
+                    if (!started) return;     // interrompu / remplacé : pas une erreur
                     this.startAutoScroll();
                     this.isAutoScrolling = true;
                     this._setScrollBtnsActive(true);
                 })
                 .catch(e => { if (e.name !== 'AbortError') this.showError("Erreur lecture MP3 : " + e.message); });
-        });
+        };
+        if (startAt > 0) {
+            // REPRISE en cours de morceau : on repart tout de suite, sans décompte (il ne sert qu'avant un
+            // départ du début) ; la surbrillance de l'accord en cours est reposée par startAutoScroll.
+            begin();
+        } else {
+            this._clearScrollHighlights();   // départ du début : on efface l'ancien focus
+            this._startCountdown(begin);
+        }
     },
 
     // ── Décompte BPM avant le scroll ─────────────────────────────────────
@@ -4611,9 +4833,15 @@ const App = {
             audioPlayer.addEventListener('timeupdate', this._syncHandler);
             audioPlayer.addEventListener('ended', () => this._stopAutoScroll(), { once: true });
 
-            // Remettre les deux panneaux en haut
-            lyricsElement.scrollTop = 0;
-            chordsElement.scrollTop = 0;
+            if (audioPlayer.currentTime < 0.5) {
+                // Départ du morceau : remettre les deux panneaux en haut
+                lyricsElement.scrollTop = 0;
+                chordsElement.scrollTop = 0;
+            } else {
+                // Reprise en cours de morceau : positionner tout de suite défilement + surbrillance
+                // (sans repasser par le haut, ni attendre le prochain timeupdate)
+                this._syncHandler();
+            }
             return;
         }
 
@@ -4642,8 +4870,12 @@ const App = {
             audioPlayer.addEventListener('timeupdate', this._syncHandler);
             audioPlayer.addEventListener('ended', () => this._stopAutoScroll(), { once: true });
 
-            lyricsElement.scrollTop = 0;
-            chordsElement.scrollTop = 0;
+            if (audioPlayer.currentTime < 0.5) {
+                lyricsElement.scrollTop = 0;
+                chordsElement.scrollTop = 0;
+            } else {
+                this._syncHandler();   // reprise en cours de morceau : positionne tout de suite le défilement
+            }
             return;
         }
 
@@ -4738,7 +4970,18 @@ const App = {
     },
 
     // Arrêter l'auto-scroll proprement (tous modes)
-    _stopAutoScroll: function() {
+    // Retire la surbrillance « accord en cours / déjà chanté » des deux panneaux
+    _clearScrollHighlights: function() {
+        ['#song-content-display', '#display-chords'].forEach(sel => {
+            const el = document.querySelector(sel);
+            if (el) el.querySelectorAll('.chord-active-scroll, .chord-sung-scroll')
+                .forEach(e => e.classList.remove('chord-active-scroll', 'chord-sung-scroll'));
+        });
+    },
+
+    // opts.keepHighlight : arrêt demandé par l'utilisateur (♪ / ⏸ ♪) — on garde la surbrillance du
+    // dernier accord pour voir où l'on s'est arrêté (et la reprendre sans « trou » visuel).
+    _stopAutoScroll: function(opts) {
         const audioPlayer = document.getElementById("hiddenAudioPlayer");
         if (this._syncHandler && audioPlayer) {
             audioPlayer.removeEventListener('timeupdate', this._syncHandler);
@@ -4750,12 +4993,8 @@ const App = {
         this.scrollProgress = 0;
         this._karaokeBadgeMap = null;
 
-        // Retirer les surbrillances dans les deux panneaux
-        ['#song-content-display', '#display-chords'].forEach(sel => {
-            const el = document.querySelector(sel);
-            if (el) el.querySelectorAll('.chord-active-scroll, .chord-sung-scroll')
-                .forEach(e => e.classList.remove('chord-active-scroll', 'chord-sung-scroll'));
-        });
+        // Retirer les surbrillances dans les deux panneaux (sauf arrêt « pause » : on les garde)
+        if (!(opts && opts.keepHighlight)) this._clearScrollHighlights();
 
         this._syncMode = null;
 
@@ -7076,7 +7315,8 @@ const App = {
         this._startCountdown(() => {
             this.karaokeActive = true;
             if (videoHref) videoBg.play().catch(() => {});
-            if (audioPlayer && audioPlayer.src) audioPlayer.play().catch(() => {});
+            if (audioPlayer && audioPlayer.src) this._playMp3WithRecovery({ restart: true })
+                .catch(e => { if (e.name !== 'AbortError') this.showError('Erreur lecture MP3 : ' + e.message); });
             if (this._karaokeActiveMode === 'paroles') this._karaokeLoopWords();
             else this._karaokeLoop();
         });
@@ -7322,10 +7562,29 @@ const App = {
         let sungWordSet = null;
         if (this._karaokeActiveMode === 'both' && curParsed && curParsed.realWordMap && this.wordKaraokeLines.length) {
             sungWordSet = new Set();
+            // Repères de la ligne courante : s'ils sont TOUS des estimations (🏷 ligne manuelle, LRC, lignes déduites
+            // des accords), le minutage n'est pas fiable au mot près — un repère de ligne ne porte même que sur le
+            // PREMIER mot — : on allume alors la LIGNE ENTIÈRE dès son début, plutôt que le seul premier mot.
+            // Dès qu'un repère de la ligne est minuté mot à mot (🎤), on garde le surlignage progressif.
+            let lineHasMarks = false, lineEmpirical = true, lineStarted = false;
             for (const wl of this.wordKaraokeLines) {
-                if (wl.lineIndex !== curLineIndex || wl.time > time) continue;
-                const finalIdx = curParsed.realWordMap[wl.wordIndex];
-                if (finalIdx !== undefined) sungWordSet.add(finalIdx);
+                if (wl.lineIndex !== curLineIndex) continue;
+                lineHasMarks = true;
+                if (!(wl.source === 'lrc' || wl.source === 'line' || wl.source === 'mline')) lineEmpirical = false;
+                if (wl.time <= time) lineStarted = true;
+            }
+            if (lineHasMarks && lineEmpirical) {
+                if (lineStarted) {
+                    Object.values(curParsed.realWordMap).forEach(finalIdx => {
+                        if (finalIdx !== undefined) sungWordSet.add(finalIdx);
+                    });
+                }
+            } else {
+                for (const wl of this.wordKaraokeLines) {
+                    if (wl.lineIndex !== curLineIndex || wl.time > time) continue;
+                    const finalIdx = curParsed.realWordMap[wl.wordIndex];
+                    if (finalIdx !== undefined) sungWordSet.add(finalIdx);
+                }
             }
         }
 
@@ -7729,7 +7988,7 @@ const App = {
         b.id = 'lyrics-fs-scroll';
         b.type = 'button';
         b.className = 'fs-scroll-btn';
-        b.title = 'Lancer le MP3 depuis le début et démarrer le scroll';
+        b.title = 'Lancer le MP3 et démarrer le scroll — reprend là où le MP3 s\'était arrêté (■ Stop pour repartir du début)';
         b.innerHTML = this.isAutoScrolling ? '⏸ ♪' : '♪ Scroll';
         if (this.isAutoScrolling) b.classList.add('scroll-btn--active');
         b.addEventListener('click', () => this.toggleScrollWithMP3());

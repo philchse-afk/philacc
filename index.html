@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>Mes Accords</title>
-    <link rel="stylesheet" href="css/style.css?v=35">
+    <link rel="stylesheet" href="css/style.css?v=20261212a">
     <link rel="stylesheet" href="css/song-gauge.css?v=3">
     <link rel="stylesheet" href="css/auth-gate.css?v=2">
     <link rel="stylesheet" href="env.css">
@@ -439,7 +439,7 @@
         <div style="margin: 10px 0;">
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div style="display:flex; gap:2px; flex-shrink:0;">
-                    <button id="scrollWithMP3Btn" title="Lancer le MP3 depuis le début et démarrer le scroll"
+                    <button id="scrollWithMP3Btn" title="Lancer le MP3 et démarrer le scroll — reprend là où le MP3 s'était arrêté (■ Stop pour repartir du début)"
                             style="padding: 8px 6px;" disabled>
                         ♪ Scroll
                     </button>
@@ -873,7 +873,7 @@
                         <!-- Visible uniquement en plein écran : même action que le bouton ♪ Scroll
                              de la colonne de gauche (MP3 depuis le début + scroll/surlignage). -->
                         <button type="button" id="chords-fs-scroll" class="fs-scroll-btn"
-                                title="Lancer le MP3 depuis le début et démarrer le scroll"
+                                title="Lancer le MP3 et démarrer le scroll — reprend là où le MP3 s'était arrêté (■ Stop pour repartir du début)"
                                 onclick="App.toggleScrollWithMP3()">♪ Scroll</button>
                     </div>
                     <div id="display-chords"></div>
@@ -1007,10 +1007,10 @@
     <script src="js/sync.js?v=10"></script>
     <script data-master-only src="js/auth-gate.js?v=2"></script>
     <script data-master-only src="js/chords.js?v=3"></script>
-    <script data-master-only src="js/app.js?v=59"></script>
-    <script data-master-only src="js/sidebar-menus.js?v=1"></script>
-    <script data-master-only src="js/mark-timeline.js?v=1"></script>
-    <script data-master-only src="js/editor-menus.js?v=3"></script>
+    <script data-master-only src="js/app.js?v=20261212b"></script>
+    <script data-master-only src="js/sidebar-menus.js?v=20261212a"></script>
+    <script data-master-only src="js/mark-timeline.js?v=20261212a"></script>
+    <script data-master-only src="js/editor-menus.js?v=20261212a"></script>
     <script data-master-only>
         window.app = App;
     </script>
