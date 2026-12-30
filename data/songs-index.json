@@ -390,5 +390,13 @@
     "bpm": "105",
     "recommendedCapo": "",
     "file": "breaking the habit.json"
+  },
+  {
+    "title": "dormir dehors - live",
+    "artist": "daran & les chaises",
+    "capo": "",
+    "bpm": "109",
+    "recommendedCapo": "",
+    "file": "dormir dehors - live.json"
   }
 ]
