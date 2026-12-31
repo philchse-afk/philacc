@@ -398,5 +398,13 @@
     "bpm": "109",
     "recommendedCapo": "",
     "file": "dormir dehors - live.json"
+  },
+  {
+    "title": "Les oubliés",
+    "artist": "Gauvain sers",
+    "capo": "0",
+    "bpm": "",
+    "recommendedCapo": "0",
+    "file": "les oubliés.json"
   }
 ]
