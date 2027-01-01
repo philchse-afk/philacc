@@ -1,11 +1,826 @@
 {
   "title": "Les oubliés",
   "artist": "Gauvain sers",
-  "capo": "0",
-  "content": "(Accordage : Eb Ab Db Gb Bb Eb)\n \n \n  {{Am}}   {{Fmaj7}} {{G}}   {{Em}}   \n \n \n {{Am}}Devant le portail vert, de son école primaire, on l'reconnaît tout d's{{Fmaj7}}uite\n {{G}}Toujours la même dégaine, avec son pull en laine, on sait qu'il est inst{{Em}}it\n {{Am}}Il pleure la fermeture, à la rentrée future, de ses deux dernières c{{Fmaj7}}lasses\n {{G}}Y paraît qu'le motif, c'est le manque d'effectif, mais on sait bien c'q{{Em}}ui s'passe\n \n \n On est les oub{{Am}}liés\n La campagne, les{{Fmaj7}} paumés\n Les trop loin de P{{G}}aris\n Le cadet d'leurs{{Em}} soucis\n \n \n {{Am}}A vouloir regrouper, les cantons d'à côté, en trente élèves par s{{Fmaj7}}alle\n {{G}}Cette même philosophie, qui transforme le pays, en un centre commerc{{Em}}ial\n {{Am}}Ça leur a pas suffit, qu'on ait plus d'épicerie, qu'les médecins s'fassent l{{Fmaj7}}a malle\n {{G}}Y'a plus personne en ville, y'a que les banques qui brillent, dans la rue principa{{Em}}le\n \n \n On est les oub{{Am}}liés\n La campagne, les{{F}} paumés\n Les trop loin de P{{G}}aris\n Le cadet d'leurs{{Em}} soucis\n \n \n {{Am}}Qu'il est triste le patelin, avec tous ces ronds-points, qui font tourner les tê{{Fmaj7}}tes\n {{G}}Qu'il est triste le préau, sans les cris des marmots, les ballons dans les f'nê{{Em}}tres\n {{Am}}Même la p'tite boulangère, se demande c'qu'elle va faire, de ses bonbecs qui c{{Fmaj7}}ollent\n {{G}}Même la voisine d'en face, elle a peur ça l'angoisse, ce silence dans l{{Em}}'école\n \n \n On est les oub{{Am}}liés\n La campagne, les{{Fmaj7}} paumés\n Les trop loin de P{{G}}aris\n Le cadet d'leurs{{Em}} soucis\n \n \n {{Am}}Quand dans les plus hautes sphères, couloirs du ministère, les élèves sont des chi{{Fmaj7}}ffres\n {{G}}Y'a des gens sur l'terrain, de la craie plein les mains, qu'on prend pour des sous-fi{{Em}}fres\n {{Am}}Ceux qui ferment les écoles, les cravatés du col, sont bien souvent de c{{Fmaj7}}eux\n {{G}}Ceux qui n'verront jamais, ni de loin ni de près, un enfant dans les yeu{{Em}}x\n \n \n On est les oub{{Am}}liés\n La campagne, les{{Fmaj7}} paumés\n Les trop loin de P{{G}}aris\n Le cadet d'leurs{{Em}} soucis\n On est troisième co{{Am}}uteau\n Dernière part du g{{Fmaj7}}âteau\n La campagne, les pau{{G}}més\n On est les oubl{{Em}}iés\n \n \n  {{Am}}   {{Fmaj7}} {{G}}   {{Em}}   \n \n \n {{Am}}Devant le portail vert, de son école primaire, y'a l'instit du vill{{Fmaj7}}age\n {{G}}Toute sa vie des gamins, leur construire un lendemain, il doit tourner la p{{Em}}age\n On est les oubl{{Am}}iés",
+  "capo": "4",
+  "content": "ssss[Intro (Accordage origine : Eb Ab Db Gb Bb Eb)]\n  \n{{Em}}[1/1]   {{Cmaj7}}[1/1] {{D}}[1/1]   {{Bm}}[1/1]   \n \nvvvv[Couplet 1] \n<link rel=\"image1\" href=\"img/oublié1.png\">\n{{Em}}[3/2]Devant le portail vert, de son école primaire, on l'reconnaît tout d's{{Cmaj7}}[1/1]uite\n<link rel=\"image2\" href=\"img/oublié2.png\">\n{{D}}[3/2]Toujours la même dégaine, avec son pull en laine, on sait qu'il est inst{{Bm}}[1/1]it\n{{Em}}[3/2]Il pleure la fermeture, à la rentrée future, de ses deux dernières c{{Cmaj7}}[1/1]lasses\n{{D}}[3/2]Y paraît qu'le motif, c'est le manque d'effectif, mais on sait bien c'q{{Bm}}[1/1]ui s'passe\n \nrrrr[Refrain 1] \n On est les oub{{Em}}[1/1]liés\n La campagne, les{{Cmaj7}}[1/1] paumés\n Les trop loin de P{{D}}[1/1]aris\n Le cadet d'leurs{{Bm}}[1/1] soucis\n \nvvvv[Couplet 2] \n{{Em}}[3/2]A vouloir regrouper, les cantons d'à côté, en trente élèves par s{{Cmaj7}}[1/1]alle\n{{D}}[3/2]Cette même philosophie, qui transforme le pays, en un centre commerc{{Bm}}[1/1]ial\n{{Em}}[3/2]Ça leur a pas suffit, qu'on ait plus d'épicerie, qu'les médecins s'fassent l{{Cmaj7}}[1/1]a malle\n{{D}}[3/2]Y'a plus personne en ville, y'a que les banques qui brillent, dans la rue principa{{Bm}}[1/1]le\n \nrrrr[refrain 2] \n On est les oub{{Em}}[1/1]liés\n La campagne, les{{C}}[1/1] paumés\n Les trop loin de P{{D}}[1/1]aris\n Le cadet d'leurs{{Bm}}[1/1] soucis\n \nvvvv[Couplet 3] \n{{Em}}[3/2]Qu'il est triste le patelin, avec tous ces ronds-points, qui font tourner les tê{{Cmaj7}}[1/1]tes\n{{D}}[3/2]Qu'il est triste le préau, sans les cris des marmots, les ballons dans les f'nê{{Bm}}[1/1]tres\n{{Em}}[3/2]Même la p'tite boulangère, se demande c'qu'elle va faire, de ses bonbecs qui c{{Cmaj7}}[1/1]ollent\n{{D}}[3/2]Même la voisine d'en face, elle a peur ça l'angoisse, ce silence dans l{{Bm}}[1/1]'école\n \nrrrr[refrain 3] \n On est les oub{{Em}}[1/1]liés\n La campagne, les{{Cmaj7}}[1/1] paumés\n Les trop loin de P{{D}}[1/1]aris\n Le cadet d'leurs{{Bm}}[1/1] soucis\n \nvvvv[Couplet 4] \n{{Em}}[3/2]Quand dans les plus hautes sphères, couloirs du ministère, les élèves sont des chi{{Cmaj7}}[1/1]ffres\n{{D}}[3/2]Y'a des gens sur l'terrain, de la craie plein les mains, qu'on prend pour des sous-fi{{Bm}}[1/1]fres\n{{Em}}[3/2]Ceux qui ferment les écoles, les cravatés du col, sont bien souvent de c{{Cmaj7}}[1/1]eux\n{{D}}[3/2]Ceux qui n'verront jamais, ni de loin ni de près, un enfant dans les yeu{{Bm}}[1/1]x\n \nrrrr[refrain 4] \n On est les oub{{Em}}[1/1]liés\n La campagne, les{{Cmaj7}}[1/1] paumés\n Les trop loin de P{{D}}[1/1]aris\n Le cadet d'leurs{{Bm}}[1/1] soucis\n\nrrrr[refrain 5]\n On est troisième co{{Em}}[1/1]uteau\n Dernière part du g{{Cmaj7}}[1/1]âteau\n La campagne, les pau{{D}}[1/1]més\n On est les oubl{{Bm}}[1/1]iés\n \npppp[pont] \n  {{Em}}[1/1]   {{Cmaj7}}[1/1] {{D}}[1/1]   {{Bm}}[1/1]   \n \nssss[outro]\n{{Em}}[3/2]Devant le portail vert, de son école primaire, y'a l'instit du vill{{Cmaj7}}[1/1]age\n{{D}}[3/2]Toute sa vie des gamins, leur construire un lendemain, il doit tourner la p{{Bm}}[1/1]age\n On est les oubl{{Em}}[1/1]iés",
   "recommendedCapo": "0",
-  "bpm": "",
+  "bpm": "86",
   "timeSig": "4/4",
-  "key": "Am",
-  "liste": "philou propal, Accoustique Phil"
+  "key": "B",
+  "liste": "philou propal, Accoustique Phil, tri matelots",
+  "tuto": "https://youtu.be/7GKPByy0An4?si=WS1ZGqcnt_bgzWbx",
+  "tuto_embed": true,
+  "kfn": "https://youtu.be/CIfV6TQIhcc?si=CL4pjSO12eDw1kdN",
+  "kfn_embed": true,
+  "ok": true,
+  "karaokeTimestamps": [
+    {
+      "key": "2_0",
+      "lineIndex": 2,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 1.134704
+    },
+    {
+      "key": "2_1",
+      "lineIndex": 2,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 3.9254016744186044
+    },
+    {
+      "key": "2_2",
+      "lineIndex": 2,
+      "chordIndex": 2,
+      "chord": "G",
+      "time": 6.71609934883721
+    },
+    {
+      "key": "2_3",
+      "lineIndex": 2,
+      "chordIndex": 3,
+      "chord": "Em",
+      "time": 9.506797023255814
+    },
+    {
+      "key": "6_0",
+      "lineIndex": 6,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 12.297494697674418
+    },
+    {
+      "key": "6_1",
+      "lineIndex": 6,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 16.483541209302324
+    },
+    {
+      "key": "8_0",
+      "lineIndex": 8,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 19.27423888372093
+    },
+    {
+      "key": "8_1",
+      "lineIndex": 8,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 23.460285395348837
+    },
+    {
+      "key": "9_0",
+      "lineIndex": 9,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 26.250983069767443
+    },
+    {
+      "key": "9_1",
+      "lineIndex": 9,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 30.43702958139535
+    },
+    {
+      "key": "10_0",
+      "lineIndex": 10,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 33.22772725581395
+    },
+    {
+      "key": "10_1",
+      "lineIndex": 10,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 37.41377376744186
+    },
+    {
+      "key": "13_0",
+      "lineIndex": 13,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 40.20447144186046
+    },
+    {
+      "key": "14_0",
+      "lineIndex": 14,
+      "chordIndex": 0,
+      "chord": "Fmaj7",
+      "time": 42.995169116279065
+    },
+    {
+      "key": "15_0",
+      "lineIndex": 15,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 45.78586679069767
+    },
+    {
+      "key": "16_0",
+      "lineIndex": 16,
+      "chordIndex": 0,
+      "chord": "Em",
+      "time": 48.57656446511627
+    },
+    {
+      "key": "19_0",
+      "lineIndex": 19,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 51.36726213953487
+    },
+    {
+      "key": "19_1",
+      "lineIndex": 19,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 55.55330865116278
+    },
+    {
+      "key": "20_0",
+      "lineIndex": 20,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 58.34400632558138
+    },
+    {
+      "key": "20_1",
+      "lineIndex": 20,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 62.53005283720929
+    },
+    {
+      "key": "21_0",
+      "lineIndex": 21,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 65.32075051162789
+    },
+    {
+      "key": "21_1",
+      "lineIndex": 21,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 69.5067970232558
+    },
+    {
+      "key": "22_0",
+      "lineIndex": 22,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 72.29749469767441
+    },
+    {
+      "key": "22_1",
+      "lineIndex": 22,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 76.48354120930232
+    },
+    {
+      "key": "25_0",
+      "lineIndex": 25,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 79.27423888372093
+    },
+    {
+      "key": "26_0",
+      "lineIndex": 26,
+      "chordIndex": 0,
+      "chord": "F",
+      "time": 82.06493655813954
+    },
+    {
+      "key": "27_0",
+      "lineIndex": 27,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 84.85563423255815
+    },
+    {
+      "key": "28_0",
+      "lineIndex": 28,
+      "chordIndex": 0,
+      "chord": "Em",
+      "time": 87.64633190697676
+    },
+    {
+      "key": "31_0",
+      "lineIndex": 31,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 90.43702958139536
+    },
+    {
+      "key": "31_1",
+      "lineIndex": 31,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 94.62307609302327
+    },
+    {
+      "key": "32_0",
+      "lineIndex": 32,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 97.41377376744188
+    },
+    {
+      "key": "32_1",
+      "lineIndex": 32,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 101.59982027906979
+    },
+    {
+      "key": "33_0",
+      "lineIndex": 33,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 104.3905179534884
+    },
+    {
+      "key": "33_1",
+      "lineIndex": 33,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 108.5765644651163
+    },
+    {
+      "key": "34_0",
+      "lineIndex": 34,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 111.36726213953492
+    },
+    {
+      "key": "34_1",
+      "lineIndex": 34,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 115.55330865116282
+    },
+    {
+      "key": "37_0",
+      "lineIndex": 37,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 118.34400632558143
+    },
+    {
+      "key": "38_0",
+      "lineIndex": 38,
+      "chordIndex": 0,
+      "chord": "Fmaj7",
+      "time": 121.13470400000004
+    },
+    {
+      "key": "39_0",
+      "lineIndex": 39,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 123.92540167441865
+    },
+    {
+      "key": "40_0",
+      "lineIndex": 40,
+      "chordIndex": 0,
+      "chord": "Em",
+      "time": 126.71609934883726
+    },
+    {
+      "key": "43_0",
+      "lineIndex": 43,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 129.50679702325587
+    },
+    {
+      "key": "43_1",
+      "lineIndex": 43,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 133.69284353488376
+    },
+    {
+      "key": "44_0",
+      "lineIndex": 44,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 136.48354120930236
+    },
+    {
+      "key": "44_1",
+      "lineIndex": 44,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 140.66958772093028
+    },
+    {
+      "key": "45_0",
+      "lineIndex": 45,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 143.46028539534888
+    },
+    {
+      "key": "45_1",
+      "lineIndex": 45,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 147.6463319069768
+    },
+    {
+      "key": "46_0",
+      "lineIndex": 46,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 150.4370295813954
+    },
+    {
+      "key": "46_1",
+      "lineIndex": 46,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 154.62307609302331
+    },
+    {
+      "key": "49_0",
+      "lineIndex": 49,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 157.4137737674419
+    },
+    {
+      "key": "50_0",
+      "lineIndex": 50,
+      "chordIndex": 0,
+      "chord": "Fmaj7",
+      "time": 160.2044714418605
+    },
+    {
+      "key": "51_0",
+      "lineIndex": 51,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 162.9951691162791
+    },
+    {
+      "key": "52_0",
+      "lineIndex": 52,
+      "chordIndex": 0,
+      "chord": "Em",
+      "time": 165.7858667906977
+    },
+    {
+      "key": "55_0",
+      "lineIndex": 55,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 168.5765644651163
+    },
+    {
+      "key": "56_0",
+      "lineIndex": 56,
+      "chordIndex": 0,
+      "chord": "Fmaj7",
+      "time": 171.3672621395349
+    },
+    {
+      "key": "57_0",
+      "lineIndex": 57,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 174.15795981395348
+    },
+    {
+      "key": "58_0",
+      "lineIndex": 58,
+      "chordIndex": 0,
+      "chord": "Em",
+      "time": 176.94865748837208
+    },
+    {
+      "key": "61_0",
+      "lineIndex": 61,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 179.73935516279067
+    },
+    {
+      "key": "61_1",
+      "lineIndex": 61,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 182.53005283720927
+    },
+    {
+      "key": "61_2",
+      "lineIndex": 61,
+      "chordIndex": 2,
+      "chord": "G",
+      "time": 185.32075051162786
+    },
+    {
+      "key": "61_3",
+      "lineIndex": 61,
+      "chordIndex": 3,
+      "chord": "Em",
+      "time": 188.11144818604646
+    },
+    {
+      "key": "64_0",
+      "lineIndex": 64,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 190.90214586046505
+    },
+    {
+      "key": "64_1",
+      "lineIndex": 64,
+      "chordIndex": 1,
+      "chord": "Fmaj7",
+      "time": 195.08819237209298
+    },
+    {
+      "key": "65_0",
+      "lineIndex": 65,
+      "chordIndex": 0,
+      "chord": "G",
+      "time": 197.87889004651157
+    },
+    {
+      "key": "65_1",
+      "lineIndex": 65,
+      "chordIndex": 1,
+      "chord": "Em",
+      "time": 202.0649365581395
+    },
+    {
+      "key": "66_0",
+      "lineIndex": 66,
+      "chordIndex": 0,
+      "chord": "Am",
+      "time": 204.8556342325581
+    }
+  ],
+  "wordTimestamps": [
+    {
+      "key": "6_0",
+      "lineIndex": 6,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Devant",
+      "time": 12.208382,
+      "source": "mline"
+    },
+    {
+      "key": "8_0",
+      "lineIndex": 8,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Toujours",
+      "time": 19.094825,
+      "source": "mline"
+    },
+    {
+      "key": "9_0",
+      "lineIndex": 9,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Il",
+      "time": 26.088643,
+      "source": "mline"
+    },
+    {
+      "key": "10_0",
+      "lineIndex": 10,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Y",
+      "time": 33.09251,
+      "source": "mline"
+    },
+    {
+      "key": "13_0",
+      "lineIndex": 13,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "On",
+      "time": 38.957725,
+      "source": "mline"
+    },
+    {
+      "key": "14_0",
+      "lineIndex": 14,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "La",
+      "time": 41.81575,
+      "source": "mline"
+    },
+    {
+      "key": "15_0",
+      "lineIndex": 15,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Les",
+      "time": 44.563631,
+      "source": "mline"
+    },
+    {
+      "key": "16_0",
+      "lineIndex": 16,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Le",
+      "time": 47.313847,
+      "source": "mline"
+    },
+    {
+      "key": "19_0",
+      "lineIndex": 19,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "A",
+      "time": 51.566121,
+      "source": "mline"
+    },
+    {
+      "key": "20_0",
+      "lineIndex": 20,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Cette",
+      "time": 58.578278,
+      "source": "mline"
+    },
+    {
+      "key": "21_0",
+      "lineIndex": 21,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Ça",
+      "time": 65.485414,
+      "source": "mline"
+    },
+    {
+      "key": "22_0",
+      "lineIndex": 22,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Y'a",
+      "time": 72.401316,
+      "source": "mline"
+    },
+    {
+      "key": "25_0",
+      "lineIndex": 25,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "On",
+      "time": 78.091352,
+      "source": "mline"
+    },
+    {
+      "key": "26_0",
+      "lineIndex": 26,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "La",
+      "time": 80.821587,
+      "source": "mline"
+    },
+    {
+      "key": "27_0",
+      "lineIndex": 27,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Les",
+      "time": 83.611157,
+      "source": "mline"
+    },
+    {
+      "key": "28_0",
+      "lineIndex": 28,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Le",
+      "time": 86.353044,
+      "source": "mline"
+    },
+    {
+      "key": "31_0",
+      "lineIndex": 31,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Qu'il",
+      "time": 90.577216,
+      "source": "mline"
+    },
+    {
+      "key": "32_0",
+      "lineIndex": 32,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Qu'il",
+      "time": 97.507017,
+      "source": "mline"
+    },
+    {
+      "key": "33_0",
+      "lineIndex": 33,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Même",
+      "time": 104.616896,
+      "source": "mline"
+    },
+    {
+      "key": "34_0",
+      "lineIndex": 34,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Même",
+      "time": 111.507003,
+      "source": "mline"
+    },
+    {
+      "key": "37_0",
+      "lineIndex": 37,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "On",
+      "time": 117.067431,
+      "source": "mline"
+    },
+    {
+      "key": "38_0",
+      "lineIndex": 38,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "La",
+      "time": 119.894188,
+      "source": "mline"
+    },
+    {
+      "key": "39_0",
+      "lineIndex": 39,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Les",
+      "time": 122.668679,
+      "source": "mline"
+    },
+    {
+      "key": "40_0",
+      "lineIndex": 40,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Le",
+      "time": 125.35657,
+      "source": "mline"
+    },
+    {
+      "key": "43_0",
+      "lineIndex": 43,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Quand",
+      "time": 129.66682,
+      "source": "mline"
+    },
+    {
+      "key": "44_0",
+      "lineIndex": 44,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Y'a",
+      "time": 136.603112,
+      "source": "mline"
+    },
+    {
+      "key": "45_0",
+      "lineIndex": 45,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Ceux",
+      "time": 143.633757,
+      "source": "mline"
+    },
+    {
+      "key": "46_0",
+      "lineIndex": 46,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Ceux",
+      "time": 150.714754,
+      "source": "mline"
+    },
+    {
+      "key": "49_0",
+      "lineIndex": 49,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "On",
+      "time": 156.194609,
+      "source": "mline"
+    },
+    {
+      "key": "50_0",
+      "lineIndex": 50,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "La",
+      "time": 158.977659,
+      "source": "mline"
+    },
+    {
+      "key": "51_0",
+      "lineIndex": 51,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Les",
+      "time": 161.812728,
+      "source": "mline"
+    },
+    {
+      "key": "52_0",
+      "lineIndex": 52,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Le",
+      "time": 164.504311,
+      "source": "mline"
+    },
+    {
+      "key": "55_0",
+      "lineIndex": 55,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "On",
+      "time": 167.566084,
+      "source": "mline"
+    },
+    {
+      "key": "56_0",
+      "lineIndex": 56,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Dernière",
+      "time": 170.119506,
+      "source": "mline"
+    },
+    {
+      "key": "57_0",
+      "lineIndex": 57,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "La",
+      "time": 172.890121,
+      "source": "mline"
+    },
+    {
+      "key": "58_0",
+      "lineIndex": 58,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "On",
+      "time": 175.71002,
+      "source": "mline"
+    },
+    {
+      "key": "64_0",
+      "lineIndex": 64,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Devant",
+      "time": 191.100758,
+      "source": "mline"
+    },
+    {
+      "key": "65_0",
+      "lineIndex": 65,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "Toute",
+      "time": 198.044393,
+      "source": "mline"
+    },
+    {
+      "key": "66_0",
+      "lineIndex": 66,
+      "wordIndex": 0,
+      "syllableIndex": 0,
+      "word": "On",
+      "time": 203.805591,
+      "source": "mline"
+    }
+  ]
 }
