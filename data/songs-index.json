@@ -406,5 +406,13 @@
     "bpm": "86",
     "recommendedCapo": "0",
     "file": "les oubliés.json"
+  },
+  {
+    "title": "respire",
+    "artist": "mickey 3D",
+    "capo": "0",
+    "bpm": "97",
+    "recommendedCapo": "0",
+    "file": "respire.json"
   }
 ]
